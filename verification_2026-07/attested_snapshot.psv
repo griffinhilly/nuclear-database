@@ -1,0 +1,1585 @@
+reactor_id|field|value
+1|architect_engineer|KWU
+1|constructor|Siemens
+1|turbine_supplier|Siemens
+2|architect_engineer|KWU
+2|constructor|Siemens
+2|turbine_supplier|KWU
+3|architect_engineer|CNEA
+3|constructor|Nucleoeléctrica Argentina (NA-SA)
+3|rpv_manufacturer|IMPSA
+4|architect_engineer|AECL
+4|constructor|AECL
+6|turbine_supplier|Turboatom
+7|architect_engineer|Rosatom Engineering Division
+7|constructor|Atomstroyexport
+7|rpv_manufacturer|Atommash
+7|turbine_supplier|Power Machines (LMZ)
+8|constructor|Atomstroyexport
+8|rpv_manufacturer|Atommash
+8|turbine_supplier|Power Machines (LMZ)
+9|constructor|Atomstroyexport
+9|rpv_manufacturer|Atommash
+9|turbine_supplier|Power Machines (LMZ)
+10|constructor|Atomstroyexport
+10|rpv_manufacturer|Atommash
+11|constructor|Westinghouse
+11|turbine_supplier|Westinghouse
+12|architect_engineer|Tractebel
+12|constructor|ACECOWEN
+12|turbine_supplier|Cockerill-Tosi
+13|architect_engineer|Tractebel
+13|constructor|ACECOWEN
+13|turbine_supplier|Cockerill-Tosi
+14|architect_engineer|Tractebel
+14|constructor|FramACEC
+14|rpv_manufacturer|Rotterdam Dockyard (RDM)
+15|architect_engineer|Tractebel
+15|constructor|ACECOWEN
+16|architect_engineer|Tractebel
+16|constructor|ACLF
+17|architect_engineer|Tractebel
+17|constructor|FramACEC
+17|rpv_manufacturer|Rotterdam Dockyard (RDM)
+17|turbine_supplier|Alstom
+18|architect_engineer|Tractebel
+18|constructor|ACECOWEN
+19|constructor|Westinghouse
+19|turbine_supplier|Westinghouse
+20|architect_engineer|KWU
+20|constructor|Kraftwerk Union (KWU)
+20|turbine_supplier|KWU
+21|architect_engineer|KWU
+21|constructor|Kraftwerk Union (KWU)
+21|turbine_supplier|KWU
+28|turbine_supplier|NEI Parsons
+29|turbine_supplier|NEI Parsons
+30|turbine_supplier|NEI Parsons
+31|turbine_supplier|NEI Parsons
+32|turbine_supplier|GE Canada
+33|constructor|Ontario Hydro
+33|turbine_supplier|GE Canada
+34|constructor|Ontario Hydro
+34|turbine_supplier|GE Canada
+35|turbine_supplier|GE Canada
+36|turbine_supplier|Brown Boveri (BBC)
+37|turbine_supplier|Brown Boveri (BBC)
+38|turbine_supplier|Brown Boveri (BBC)
+39|turbine_supplier|Brown Boveri (BBC)
+40|architect_engineer|AECL
+40|constructor|AECL
+40|turbine_supplier|GEC
+42|turbine_supplier|Brown Boveri (BBC)
+43|constructor|Ontario Hydro
+43|turbine_supplier|NEI Parsons
+44|constructor|Ontario Hydro
+44|turbine_supplier|NEI Parsons
+45|constructor|Ontario Hydro
+45|turbine_supplier|NEI Parsons
+46|constructor|Ontario Hydro
+46|turbine_supplier|NEI Parsons
+47|turbine_supplier|NEI Parsons
+49|turbine_supplier|NEI Parsons
+50|turbine_supplier|NEI Parsons
+51|turbine_supplier|NEI Parsons
+52|architect_engineer|AECL
+52|turbine_supplier|GE Canada
+54|turbine_supplier|Dongfang Electric
+55|turbine_supplier|Dongfang Electric
+56|rpv_manufacturer|Shanghai Electric
+56|turbine_supplier|Dongfang Electric
+57|turbine_supplier|Dongfang Electric
+58|constructor|Framatome
+58|turbine_supplier|Alstom
+59|constructor|Framatome
+59|turbine_supplier|Alstom
+60|turbine_supplier|Dongfang Electric
+61|turbine_supplier|Dongfang Electric
+62|turbine_supplier|Shanghai Electric
+63|turbine_supplier|Shanghai Electric
+64|rpv_manufacturer|China First Heavy Industries
+64|turbine_supplier|Dongfang Electric
+65|rpv_manufacturer|China First Heavy Industries
+65|turbine_supplier|Dongfang Electric
+66|architect_engineer|CNPE
+66|rpv_manufacturer|China First Heavy Industries
+66|turbine_supplier|Dongfang Electric
+67|architect_engineer|CNPE
+67|rpv_manufacturer|China First Heavy Industries
+67|turbine_supplier|Dongfang Electric
+68|architect_engineer|CNPE
+68|rpv_manufacturer|China First Heavy Industries
+68|turbine_supplier|Dongfang Electric
+69|architect_engineer|CNPE
+69|rpv_manufacturer|China First Heavy Industries
+69|turbine_supplier|Dongfang Electric
+70|architect_engineer|CNPE
+70|rpv_manufacturer|China First Heavy Industries
+70|turbine_supplier|Dongfang Electric
+71|architect_engineer|CNPE
+71|rpv_manufacturer|China First Heavy Industries
+71|turbine_supplier|Dongfang Electric
+72|rpv_manufacturer|Doosan Heavy Industries
+72|turbine_supplier|Mitsubishi Heavy Industries
+73|rpv_manufacturer|Shanghai Electric
+73|turbine_supplier|Mitsubishi Heavy Industries
+74|architect_engineer|CNPEC
+74|constructor|CGN
+74|rpv_manufacturer|China First Heavy Industries
+74|turbine_supplier|Dongfang Electric
+75|architect_engineer|CGN Engineering Design
+75|turbine_supplier|Dongfang Electric
+76|architect_engineer|CGN Engineering Design
+76|turbine_supplier|Dongfang Electric
+77|turbine_supplier|Dongfang Electric
+78|turbine_supplier|Dongfang Electric
+79|turbine_supplier|Dongfang Electric
+80|turbine_supplier|Alstom
+81|turbine_supplier|Alstom
+82|turbine_supplier|Alstom / Dongfang Electric
+83|turbine_supplier|Alstom / Dongfang Electric
+84|turbine_supplier|Dongfang Electric
+85|turbine_supplier|Dongfang Electric
+86|turbine_supplier|Dongfang Electric
+87|rpv_manufacturer|China First Heavy Industries
+87|turbine_supplier|Dongfang Electric
+88|constructor|CNNC
+88|turbine_supplier|Shanghai Electric
+89|constructor|CNNC
+89|turbine_supplier|Harbin Electric
+90|constructor|CNNC
+90|turbine_supplier|Harbin Electric
+91|constructor|CNNC
+91|turbine_supplier|Harbin Electric
+92|constructor|CNNC
+92|turbine_supplier|Harbin Electric
+93|constructor|AECL
+93|turbine_supplier|Hitachi
+94|constructor|AECL
+94|turbine_supplier|Hitachi
+95|rpv_manufacturer|Doosan Heavy Industries
+95|turbine_supplier|Harbin Electric
+96|rpv_manufacturer|China First Heavy Industries
+96|turbine_supplier|Harbin Electric
+97|architect_engineer|Tsinghua University / CNEC
+97|constructor|CNNC
+97|turbine_supplier|Shanghai Electric
+98|constructor|CGN
+98|turbine_supplier|Dongfang Electric
+99|constructor|CGN
+99|turbine_supplier|Dongfang Electric
+100|constructor|Areva
+100|rpv_manufacturer|Mitsubishi Heavy Industries
+100|turbine_supplier|Alstom
+101|constructor|Areva
+101|rpv_manufacturer|Dongfang Electric
+101|turbine_supplier|Alstom
+102|architect_engineer|Atomproekt
+102|constructor|Atomstroyexport
+102|rpv_manufacturer|Izhora Plants
+102|turbine_supplier|Power Machines (LMZ)
+103|architect_engineer|Atomproekt
+103|constructor|Atomstroyexport
+103|rpv_manufacturer|Izhora Plants
+103|turbine_supplier|Power Machines (LMZ)
+104|constructor|Atomstroyexport
+104|rpv_manufacturer|Izhora Plants
+104|turbine_supplier|Power Machines (LMZ)
+105|constructor|Atomstroyexport
+105|rpv_manufacturer|Izhora Plants
+105|turbine_supplier|Power Machines (LMZ)
+106|turbine_supplier|Dongfang Electric
+107|turbine_supplier|Dongfang Electric
+108|constructor|CGN
+108|turbine_supplier|Shanghai Electric
+109|constructor|CGN
+109|turbine_supplier|Shanghai Electric
+110|constructor|CGN
+110|turbine_supplier|Shanghai Electric
+111|constructor|CGN
+111|turbine_supplier|Shanghai Electric
+112|constructor|CGN
+112|turbine_supplier|Shanghai Electric
+113|constructor|CGN
+113|turbine_supplier|Shanghai Electric
+114|constructor|CNNC
+114|rpv_manufacturer|China First Heavy Industries
+114|turbine_supplier|Shanghai Electric
+115|constructor|CNNC
+115|rpv_manufacturer|China First Heavy Industries
+115|turbine_supplier|Shanghai Electric
+116|architect_engineer|Energoprojekt Praha
+116|constructor|Skoda Praha
+116|rpv_manufacturer|Skoda Works
+116|turbine_supplier|Skoda
+117|architect_engineer|Energoprojekt Praha
+117|constructor|Skoda Praha
+117|rpv_manufacturer|Skoda Works
+117|turbine_supplier|Skoda
+118|architect_engineer|Energoprojekt Praha
+118|constructor|Skoda Praha
+118|rpv_manufacturer|Skoda Works
+118|turbine_supplier|Skoda
+119|architect_engineer|Energoprojekt Praha
+119|constructor|Skoda Praha
+119|rpv_manufacturer|Skoda Works
+119|turbine_supplier|Skoda
+120|architect_engineer|Atomenergoproekt
+120|constructor|Skoda Praha
+120|rpv_manufacturer|Skoda Works
+120|turbine_supplier|Skoda
+121|architect_engineer|Atomenergoproekt
+121|constructor|Skoda Praha
+121|rpv_manufacturer|Skoda Works
+121|turbine_supplier|Skoda
+122|constructor|Atomenergoexport
+123|constructor|Atomenergoexport
+124|architect_engineer|ASEA-Atom
+124|constructor|ASEA-Atom
+124|rpv_manufacturer|Uddcomb
+124|turbine_supplier|Stal-Laval
+125|architect_engineer|ASEA-Atom
+125|constructor|ASEA-Atom
+125|rpv_manufacturer|Uddcomb
+125|turbine_supplier|Stal-Laval
+126|architect_engineer|Areva
+126|constructor|Areva
+126|turbine_supplier|Siemens
+127|turbine_supplier|SACM
+128|turbine_supplier|Rateau
+129|architect_engineer|EDF
+129|constructor|EDF
+129|turbine_supplier|Alstom
+130|architect_engineer|EDF
+130|constructor|EDF
+130|turbine_supplier|Alstom
+131|architect_engineer|EDF
+131|constructor|EDF
+131|turbine_supplier|Alstom
+132|constructor|Framatome
+132|rpv_manufacturer|Société des Forges et Ateliers du Creusot
+132|turbine_supplier|Alstom
+133|constructor|CEA
+133|turbine_supplier|Alstom
+134|architect_engineer|EDF
+134|constructor|Framatome
+134|turbine_supplier|Alstom
+135|architect_engineer|EDF
+135|constructor|Framatome
+135|turbine_supplier|Alstom
+136|architect_engineer|EDF
+136|constructor|Framatome
+136|turbine_supplier|Alstom
+137|architect_engineer|EDF
+137|constructor|Framatome
+137|turbine_supplier|Alstom
+138|turbine_supplier|Alstom
+139|architect_engineer|EDF
+139|constructor|EDF
+139|turbine_supplier|Alstom
+140|architect_engineer|EDF
+140|constructor|Framatome
+140|turbine_supplier|Alstom
+141|architect_engineer|EDF
+141|constructor|Framatome
+141|rpv_manufacturer|Framatome
+141|turbine_supplier|Alstom
+142|architect_engineer|EDF
+142|constructor|Framatome
+142|rpv_manufacturer|Framatome
+142|turbine_supplier|Alstom
+143|architect_engineer|EDF
+143|constructor|Framatome
+143|turbine_supplier|Alstom
+144|architect_engineer|EDF
+144|constructor|Framatome
+144|turbine_supplier|Alstom
+145|architect_engineer|EDF
+145|constructor|Framatome
+145|turbine_supplier|Alstom
+146|architect_engineer|EDF
+146|constructor|Framatome
+146|turbine_supplier|Alstom
+147|architect_engineer|EDF
+147|constructor|Framatome
+147|turbine_supplier|Alstom
+148|architect_engineer|EDF
+148|constructor|Framatome
+148|turbine_supplier|Alstom
+149|architect_engineer|EDF
+149|constructor|Framatome
+149|turbine_supplier|Alstom
+150|architect_engineer|EDF
+150|constructor|Framatome
+150|turbine_supplier|Alstom
+151|architect_engineer|EDF
+151|constructor|Framatome
+151|turbine_supplier|Alstom
+152|constructor|Novatome
+153|architect_engineer|EDF
+153|constructor|Framatome
+153|turbine_supplier|Alstom
+154|architect_engineer|EDF
+154|constructor|Framatome
+154|turbine_supplier|Alstom
+155|architect_engineer|EDF
+155|constructor|Framatome
+155|turbine_supplier|Alstom
+156|architect_engineer|EDF
+156|constructor|Framatome
+156|turbine_supplier|Alstom
+157|constructor|Framatome
+157|turbine_supplier|Alstom
+158|constructor|Framatome
+158|turbine_supplier|Alstom
+159|architect_engineer|EDF
+159|constructor|Framatome
+159|turbine_supplier|Alstom
+160|architect_engineer|EDF
+160|constructor|Framatome
+160|turbine_supplier|Alstom
+161|architect_engineer|EDF
+161|constructor|Framatome
+161|turbine_supplier|Alstom
+162|architect_engineer|EDF
+162|constructor|Framatome
+162|turbine_supplier|Alstom
+163|architect_engineer|EDF
+163|constructor|Framatome
+163|turbine_supplier|Alstom
+164|architect_engineer|EDF
+164|constructor|Framatome
+164|turbine_supplier|Alstom
+165|constructor|Framatome
+165|turbine_supplier|Alstom
+166|constructor|Framatome
+166|turbine_supplier|Alstom
+167|architect_engineer|EDF
+167|constructor|Framatome
+167|turbine_supplier|Alstom
+168|constructor|Framatome
+168|turbine_supplier|Alstom
+169|architect_engineer|EDF
+169|constructor|Framatome
+169|turbine_supplier|Alstom
+170|architect_engineer|EDF
+170|constructor|Framatome
+170|turbine_supplier|Alstom
+171|architect_engineer|EDF
+171|constructor|Framatome
+171|turbine_supplier|Alstom
+172|architect_engineer|EDF
+172|constructor|Framatome
+172|turbine_supplier|Alstom
+173|architect_engineer|EDF
+173|constructor|Framatome
+173|turbine_supplier|Alstom
+174|constructor|Framatome
+174|turbine_supplier|Alstom
+175|architect_engineer|EDF
+175|constructor|Framatome
+175|turbine_supplier|Alstom
+176|architect_engineer|EDF
+176|constructor|Framatome
+176|turbine_supplier|Alstom
+177|architect_engineer|EDF
+177|constructor|Framatome
+177|turbine_supplier|Alstom
+178|architect_engineer|EDF
+178|constructor|Framatome
+178|turbine_supplier|Alstom
+179|architect_engineer|EDF
+179|constructor|Framatome
+179|turbine_supplier|Alstom
+180|architect_engineer|EDF
+180|constructor|Framatome
+180|turbine_supplier|Alstom
+181|constructor|Framatome
+181|turbine_supplier|Alstom
+182|architect_engineer|EDF
+182|constructor|Framatome
+182|turbine_supplier|Alstom
+183|architect_engineer|EDF
+183|constructor|Framatome
+183|turbine_supplier|Alstom
+184|architect_engineer|EDF
+184|constructor|Framatome
+184|turbine_supplier|Alstom
+185|architect_engineer|EDF
+185|constructor|Framatome
+185|turbine_supplier|Alstom
+186|constructor|CEA
+187|architect_engineer|EDF
+187|constructor|Framatome
+187|turbine_supplier|Alstom
+188|architect_engineer|EDF
+188|constructor|Framatome
+188|turbine_supplier|Alstom
+189|constructor|Framatome
+189|turbine_supplier|Alstom
+190|turbine_supplier|Alstom
+191|architect_engineer|EDF
+191|constructor|Framatome
+191|turbine_supplier|Alstom
+192|architect_engineer|EDF
+192|constructor|Framatome
+192|turbine_supplier|Alstom
+193|architect_engineer|EDF
+193|constructor|Framatome
+193|turbine_supplier|Alstom
+194|architect_engineer|EDF
+194|constructor|Framatome
+194|turbine_supplier|Alstom
+195|architect_engineer|EDF
+195|constructor|Framatome
+195|turbine_supplier|Alstom
+196|architect_engineer|EDF
+196|constructor|Framatome
+196|turbine_supplier|Alstom
+197|architect_engineer|EDF
+197|constructor|Framatome
+197|turbine_supplier|Alstom
+198|architect_engineer|KWU
+198|constructor|Kraftwerk Union (KWU)
+198|turbine_supplier|KWU
+199|turbine_supplier|KWU
+200|architect_engineer|KWU
+200|constructor|Kraftwerk Union (KWU)
+200|turbine_supplier|KWU
+201|constructor|Kraftwerk Union (KWU)
+201|turbine_supplier|KWU
+202|architect_engineer|KWU
+202|constructor|Kraftwerk Union (KWU)
+202|turbine_supplier|KWU
+203|architect_engineer|KWU
+203|constructor|Kraftwerk Union (KWU)
+203|turbine_supplier|KWU
+204|architect_engineer|KWU
+204|constructor|Kraftwerk Union (KWU)
+204|turbine_supplier|KWU
+205|architect_engineer|KWU
+205|constructor|Kraftwerk Union (KWU)
+205|turbine_supplier|KWU
+206|architect_engineer|KWU
+206|constructor|Kraftwerk Union (KWU)
+206|turbine_supplier|KWU
+207|architect_engineer|KWU
+207|constructor|Kraftwerk Union (KWU)
+207|turbine_supplier|KWU
+208|architect_engineer|KWU
+208|constructor|Kraftwerk Union (KWU)
+208|turbine_supplier|KWU
+209|architect_engineer|KWU
+209|constructor|Kraftwerk Union (KWU)
+209|rpv_manufacturer|Rotterdam Dockyard (RDM)
+209|turbine_supplier|KWU
+210|architect_engineer|KWU
+210|constructor|Kraftwerk Union (KWU)
+210|turbine_supplier|KWU
+211|constructor|Kraftwerk Union (KWU)
+211|turbine_supplier|KWU
+212|constructor|Kraftwerk Union (KWU)
+212|turbine_supplier|KWU
+213|architect_engineer|KWU
+213|constructor|Kraftwerk Union (KWU)
+213|rpv_manufacturer|Rotterdam Dockyard (RDM)
+213|turbine_supplier|KWU
+214|architect_engineer|KWU
+214|constructor|Kraftwerk Union (KWU)
+214|turbine_supplier|KWU
+215|constructor|Siemens
+215|turbine_supplier|Siemens
+216|turbine_supplier|KWU
+217|turbine_supplier|AEG
+218|turbine_supplier|AEG
+219|constructor|Atomenergoexport
+219|turbine_supplier|Skoda
+220|turbine_supplier|Bergmann-Borsig
+221|constructor|VEB BMK Kohle und Energie
+221|turbine_supplier|Skoda
+222|constructor|VEB BMK Kohle und Energie
+222|turbine_supplier|Skoda
+223|constructor|VEB BMK Kohle und Energie
+223|turbine_supplier|Skoda
+224|constructor|Atomenergoexport
+225|architect_engineer|BBC / Krupp
+225|constructor|BBC / Krupp
+225|turbine_supplier|Brown Boveri (BBC)
+226|turbine_supplier|Brown Boveri (BBC)
+227|architect_engineer|BBR
+227|constructor|Brown Boveri / Babcock
+227|turbine_supplier|Brown Boveri (BBC)
+229|turbine_supplier|Siemens
+230|turbine_supplier|AEG
+231|turbine_supplier|AEG
+232|turbine_supplier|Siemens
+233|turbine_supplier|Alstom
+234|turbine_supplier|Turboatom
+235|turbine_supplier|Turboatom
+236|turbine_supplier|Turboatom
+237|rpv_manufacturer|Skoda Works
+237|turbine_supplier|Turboatom
+238|architect_engineer|NPCIL
+238|constructor|NPCIL
+238|turbine_supplier|BHEL
+239|architect_engineer|NPCIL
+239|constructor|NPCIL
+240|architect_engineer|NPCIL
+240|constructor|NPCIL
+240|turbine_supplier|Turboatom
+241|architect_engineer|NPCIL
+241|constructor|NPCIL
+241|turbine_supplier|Turboatom
+242|architect_engineer|NPCIL
+242|constructor|NPCIL
+243|architect_engineer|NPCIL
+243|constructor|NPCIL
+244|turbine_supplier|Alstom-BHEL
+245|turbine_supplier|Alstom-BHEL
+246|architect_engineer|Atomenergoproekt
+246|rpv_manufacturer|Izhora Plants
+246|turbine_supplier|Power Machines (LMZ)
+247|architect_engineer|Atomenergoproekt
+247|rpv_manufacturer|Izhora Plants
+247|turbine_supplier|Power Machines (LMZ)
+248|architect_engineer|Atomenergoproekt
+248|rpv_manufacturer|Izhora Plants
+248|turbine_supplier|Power Machines (LMZ)
+249|architect_engineer|Atomenergoproekt
+249|turbine_supplier|Power Machines (LMZ)
+254|rpv_manufacturer|Larsen & Toubro
+254|turbine_supplier|BHEL
+255|rpv_manufacturer|AECL
+255|turbine_supplier|English Electric
+256|turbine_supplier|English Electric
+257|architect_engineer|NPCIL
+257|constructor|NPCIL
+258|architect_engineer|NPCIL
+258|constructor|NPCIL
+259|architect_engineer|NPCIL
+259|constructor|NPCIL
+259|turbine_supplier|Turboatom
+260|architect_engineer|NPCIL
+260|constructor|NPCIL
+260|turbine_supplier|Turboatom
+261|architect_engineer|NPCIL
+261|constructor|NPCIL
+261|turbine_supplier|Alstom-BHEL
+262|architect_engineer|NPCIL
+262|constructor|NPCIL
+262|turbine_supplier|Alstom-BHEL
+263|constructor|GE
+263|turbine_supplier|GE
+264|constructor|GE
+264|turbine_supplier|GE
+265|architect_engineer|NPCIL
+265|constructor|NPCIL
+265|turbine_supplier|BHEL
+266|architect_engineer|NPCIL
+266|constructor|NPCIL
+266|turbine_supplier|BHEL
+267|constructor|Atomstroyexport
+268|architect_engineer|Atomenergoproekt
+268|constructor|Atomstroyexport
+269|constructor|Ansaldo / GE
+270|constructor|Westinghouse
+270|rpv_manufacturer|Westinghouse
+270|turbine_supplier|Franco Tosi
+271|constructor|GE
+271|rpv_manufacturer|General Electric
+271|turbine_supplier|Ansaldo
+272|turbine_supplier|C. A. Parsons
+273|turbine_supplier|Toshiba
+274|architect_engineer|Ebasco
+274|constructor|GE
+274|rpv_manufacturer|IHI
+274|turbine_supplier|General Electric
+275|architect_engineer|Ebasco
+276|architect_engineer|Toshiba
+276|constructor|Toshiba
+276|rpv_manufacturer|IHI
+276|turbine_supplier|Toshiba
+277|architect_engineer|Hitachi
+277|constructor|Hitachi
+277|turbine_supplier|Hitachi
+278|architect_engineer|Toshiba
+278|constructor|Toshiba
+278|turbine_supplier|Toshiba
+279|architect_engineer|Ebasco
+279|turbine_supplier|General Electric
+280|architect_engineer|Toshiba
+280|constructor|Toshiba
+280|turbine_supplier|Toshiba
+281|architect_engineer|Hitachi
+281|constructor|Hitachi
+281|turbine_supplier|Hitachi
+282|architect_engineer|Toshiba
+282|constructor|Toshiba
+282|turbine_supplier|Toshiba
+283|architect_engineer|Hitachi
+283|constructor|Hitachi
+283|turbine_supplier|Hitachi
+284|constructor|Mitsubishi Heavy Industries
+284|turbine_supplier|Mitsubishi Heavy Industries
+285|constructor|Mitsubishi Heavy Industries
+285|turbine_supplier|Mitsubishi Heavy Industries
+286|constructor|Mitsubishi Heavy Industries
+286|turbine_supplier|Mitsubishi Heavy Industries
+287|constructor|Mitsubishi Heavy Industries
+287|turbine_supplier|Mitsubishi Heavy Industries
+288|constructor|Toshiba
+288|turbine_supplier|Hitachi
+289|turbine_supplier|Hitachi
+290|turbine_supplier|Hitachi
+291|turbine_supplier|Hitachi
+292|turbine_supplier|Hitachi
+293|constructor|Toshiba
+293|turbine_supplier|Toshiba
+294|constructor|Mitsubishi Heavy Industries
+294|turbine_supplier|Mitsubishi Heavy Industries
+295|constructor|Mitsubishi Heavy Industries
+295|turbine_supplier|Mitsubishi Heavy Industries
+296|constructor|Mitsubishi Heavy Industries
+296|turbine_supplier|Mitsubishi Heavy Industries
+297|constructor|GE
+297|turbine_supplier|General Electric / Toshiba
+298|constructor|Toshiba
+298|turbine_supplier|Toshiba
+299|constructor|Toshiba
+299|turbine_supplier|Toshiba
+300|constructor|Toshiba
+300|turbine_supplier|Toshiba
+301|architect_engineer|Hitachi
+301|constructor|Hitachi
+301|turbine_supplier|Hitachi
+302|architect_engineer|Hitachi
+302|constructor|Hitachi
+302|turbine_supplier|Hitachi
+303|turbine_supplier|General Electric
+304|turbine_supplier|General Electric
+305|constructor|Westinghouse / Mitsubishi Atomic Power Industries
+305|turbine_supplier|Mitsubishi Heavy Industries
+306|constructor|Mitsubishi Atomic Power Industries
+306|turbine_supplier|Mitsubishi Heavy Industries
+307|turbine_supplier|Mitsubishi Heavy Industries
+308|turbine_supplier|Toshiba
+309|turbine_supplier|Mitsubishi Heavy Industries
+310|turbine_supplier|Mitsubishi Heavy Industries
+311|architect_engineer|Mitsubishi Heavy Industries
+311|constructor|Mitsubishi Heavy Industries
+311|turbine_supplier|Mitsubishi Heavy Industries
+312|architect_engineer|Mitsubishi Heavy Industries
+312|constructor|Mitsubishi Heavy Industries
+312|turbine_supplier|Mitsubishi Heavy Industries
+313|turbine_supplier|Toshiba
+314|constructor|Toshiba
+314|turbine_supplier|Toshiba
+315|constructor|Toshiba
+315|turbine_supplier|Toshiba
+316|constructor|Toshiba / Hitachi
+316|turbine_supplier|Hitachi
+317|constructor|Mitsubishi Heavy Industries
+317|turbine_supplier|Mitsubishi Heavy Industries
+318|constructor|Mitsubishi Heavy Industries
+318|turbine_supplier|Mitsubishi Heavy Industries
+319|constructor|Hitachi
+319|turbine_supplier|Hitachi
+320|constructor|Hitachi
+320|turbine_supplier|Hitachi
+321|architect_engineer|Hitachi
+321|constructor|Hitachi
+321|turbine_supplier|Hitachi
+322|constructor|Hitachi
+322|turbine_supplier|Hitachi
+323|architect_engineer|Hitachi-GE
+323|constructor|Hitachi-GE
+323|rpv_manufacturer|Babcock-Hitachi
+323|turbine_supplier|Hitachi
+324|architect_engineer|Kansai Electric / Gilbert Associates
+324|turbine_supplier|Mitsubishi Heavy Industries
+325|architect_engineer|Kansai Electric / Mitsubishi Atomic Power Industries
+325|constructor|Mitsubishi Heavy Industries
+325|turbine_supplier|Mitsubishi Heavy Industries
+326|architect_engineer|Mitsubishi Heavy Industries
+326|constructor|Mitsubishi Heavy Industries
+326|turbine_supplier|Mitsubishi Heavy Industries
+327|architect_engineer|Mitsubishi Heavy Industries
+327|constructor|Mitsubishi Heavy Industries
+327|turbine_supplier|Mitsubishi Heavy Industries
+328|turbine_supplier|GEC
+329|turbine_supplier|General Electric / Hitachi
+330|architect_engineer|Mitsubishi Heavy Industries
+330|constructor|Mitsubishi Heavy Industries
+330|turbine_supplier|Mitsubishi Heavy Industries
+331|architect_engineer|Mitsubishi Heavy Industries
+331|constructor|Mitsubishi Heavy Industries
+331|turbine_supplier|Mitsubishi Heavy Industries
+332|architect_engineer|Mitsubishi Heavy Industries
+332|constructor|Mitsubishi Heavy Industries
+332|turbine_supplier|Mitsubishi Heavy Industries
+333|architect_engineer|GE
+333|constructor|GE
+333|turbine_supplier|General Electric / Toshiba
+334|architect_engineer|Mitsubishi Heavy Industries
+334|constructor|Mitsubishi Heavy Industries
+334|turbine_supplier|Mitsubishi Heavy Industries
+336|turbine_supplier|Turboatom
+337|turbine_supplier|Turboatom
+338|architect_engineer|Ebasco
+338|constructor|Comision Federal de Electricidad
+338|turbine_supplier|Mitsubishi Heavy Industries
+339|constructor|Comision Federal de Electricidad
+339|turbine_supplier|Mitsubishi Heavy Industries
+340|architect_engineer|KWU
+340|constructor|Kraftwerk Union (KWU)
+340|rpv_manufacturer|Rotterdam Dockyard (RDM)
+340|turbine_supplier|KWU
+342|architect_engineer|SNERDI
+342|turbine_supplier|Shanghai Electric
+343|architect_engineer|SNERDI
+343|constructor|China Zhongyuan Engineering
+343|turbine_supplier|Shanghai Electric
+344|architect_engineer|SNERDI
+344|constructor|China Zhongyuan Engineering
+344|turbine_supplier|Shanghai Electric
+345|architect_engineer|SNERDI
+345|constructor|China Zhongyuan Engineering
+345|turbine_supplier|Shanghai Electric
+346|turbine_supplier|Hitachi
+347|rpv_manufacturer|China First Heavy Industries
+347|turbine_supplier|Shanghai Electric
+348|turbine_supplier|Shanghai Electric
+349|architect_engineer|CITON
+349|constructor|AECL-Ansaldo Consortium
+349|turbine_supplier|General Electric
+350|architect_engineer|CITON
+350|constructor|AECL-Ansaldo Consortium
+350|turbine_supplier|General Electric
+351|constructor|Baltiysky Zavod
+351|rpv_manufacturer|Izhora Plants
+351|turbine_supplier|Kaluga Turbine Plant
+352|constructor|Baltiysky Zavod
+352|rpv_manufacturer|Izhora Plants
+352|turbine_supplier|Kaluga Turbine Plant
+354|turbine_supplier|Turboatom
+355|turbine_supplier|Turboatom
+356|turbine_supplier|Turboatom
+357|turbine_supplier|Turboatom
+359|turbine_supplier|Power Machines (LMZ)
+360|turbine_supplier|Power Machines (LMZ)
+361|turbine_supplier|Power Machines (LMZ)
+362|rpv_manufacturer|ZiO-Podolsk
+362|turbine_supplier|Power Machines (LMZ)
+363|constructor|Magadanenergostroy
+363|turbine_supplier|Brno Machine-Building Plant
+364|constructor|Magadanenergostroy
+364|turbine_supplier|Brno Machine-Building Plant
+365|constructor|Magadanenergostroy
+367|turbine_supplier|Turboatom
+368|turbine_supplier|Turboatom
+370|turbine_supplier|Turboatom
+371|turbine_supplier|Turboatom
+372|turbine_supplier|Turboatom
+373|turbine_supplier|Turboatom
+374|turbine_supplier|Turboatom
+375|architect_engineer|Atomenergoproekt
+375|constructor|Kursk NPP Construction Directorate
+375|turbine_supplier|Turboatom
+376|architect_engineer|Atomenergoproekt
+376|constructor|Kursk NPP Construction Directorate
+376|turbine_supplier|Turboatom
+377|architect_engineer|Atomenergoproekt
+377|turbine_supplier|Turboatom
+378|architect_engineer|Atomenergoproekt
+378|turbine_supplier|Turboatom
+379|constructor|Atomstroyexport
+379|rpv_manufacturer|Atommash
+379|turbine_supplier|Power Machines (LMZ)
+380|constructor|Atomstroyexport
+380|rpv_manufacturer|Atommash
+380|turbine_supplier|Power Machines (LMZ)
+381|turbine_supplier|Turboatom
+382|turbine_supplier|Turboatom
+383|turbine_supplier|Turboatom
+384|turbine_supplier|Turboatom
+385|architect_engineer|Atomproekt
+385|constructor|Titan-2
+385|turbine_supplier|Power Machines (LMZ)
+386|architect_engineer|Atomproekt
+386|constructor|Titan-2
+386|rpv_manufacturer|Izhora Plants
+386|turbine_supplier|Power Machines (LMZ)
+387|architect_engineer|Atomenergoproekt
+387|rpv_manufacturer|Izhora Plants
+387|turbine_supplier|Turboatom
+388|architect_engineer|Atomenergoproekt
+388|rpv_manufacturer|Izhora Plants
+388|turbine_supplier|Turboatom
+389|architect_engineer|Atomenergoproekt
+389|rpv_manufacturer|Izhora Plants
+389|turbine_supplier|Turboatom
+390|architect_engineer|Atomenergoproekt
+390|rpv_manufacturer|Izhora Plants
+390|turbine_supplier|Turboatom
+391|architect_engineer|Atomenergoproekt
+391|rpv_manufacturer|Izhora Plants
+391|turbine_supplier|Turboatom
+392|architect_engineer|Atomenergoproekt
+392|constructor|Atomstroyexport
+392|rpv_manufacturer|Izhora Plants
+392|turbine_supplier|Power Machines (LMZ)
+393|architect_engineer|Atomenergoproekt
+393|constructor|Atomstroyexport
+393|rpv_manufacturer|Izhora Plants
+393|turbine_supplier|Power Machines (LMZ)
+394|turbine_supplier|Turboatom
+395|turbine_supplier|Turboatom
+396|constructor|NIAEP
+396|rpv_manufacturer|Izhora Plants
+396|turbine_supplier|Turboatom
+397|constructor|NIAEP
+397|rpv_manufacturer|Izhora Plants
+397|turbine_supplier|Turboatom
+398|turbine_supplier|Turboatom
+399|turbine_supplier|Turboatom
+400|turbine_supplier|Turboatom
+401|architect_engineer|Atomenergoproekt
+401|turbine_supplier|Skoda
+402|architect_engineer|Atomenergoproekt
+402|turbine_supplier|Skoda
+403|architect_engineer|Atomenergoproekt
+403|constructor|Skoda Praha
+403|turbine_supplier|Skoda
+404|architect_engineer|Atomenergoproekt
+404|constructor|Skoda Praha
+404|turbine_supplier|Skoda
+405|architect_engineer|Energoprojekt Praha
+405|constructor|Skoda Works
+405|rpv_manufacturer|Skoda Works
+405|turbine_supplier|Skoda
+406|architect_engineer|Energoprojekt Praha
+406|constructor|Skoda Praha
+406|turbine_supplier|Skoda
+407|architect_engineer|Atomenergoproekt
+407|constructor|Skoda Praha
+407|turbine_supplier|Skoda
+408|architect_engineer|Atomenergoproekt
+408|constructor|Skoda Praha
+408|rpv_manufacturer|Skoda Works
+408|turbine_supplier|Skoda
+409|architect_engineer|Atomenergoproekt
+409|constructor|Skoda Praha
+409|rpv_manufacturer|Skoda Works
+409|turbine_supplier|Skoda
+410|turbine_supplier|Westinghouse
+411|architect_engineer|Framatome
+411|constructor|Framatome
+411|rpv_manufacturer|Framatome
+411|turbine_supplier|Alsthom
+412|architect_engineer|Framatome
+412|constructor|Framatome
+412|rpv_manufacturer|Framatome
+412|turbine_supplier|Alsthom
+413|constructor|Hyundai E&C
+413|turbine_supplier|Westinghouse
+414|constructor|Hyundai E&C
+414|turbine_supplier|Westinghouse
+415|architect_engineer|KEPCO E&C
+415|constructor|Hyundai E&C
+415|rpv_manufacturer|Doosan Heavy Industries
+415|turbine_supplier|Doosan Heavy Industries
+416|architect_engineer|KEPCO E&C
+416|constructor|Hyundai E&C
+416|rpv_manufacturer|Doosan Heavy Industries
+416|turbine_supplier|Doosan Heavy Industries
+417|architect_engineer|KEPCO E&C
+417|constructor|Hyundai E&C / Daelim
+417|rpv_manufacturer|Doosan Heavy Industries
+417|turbine_supplier|Doosan Heavy Industries
+418|architect_engineer|KEPCO E&C
+418|constructor|Hyundai E&C / Daelim
+418|rpv_manufacturer|Doosan Heavy Industries
+418|turbine_supplier|Doosan Heavy Industries
+419|turbine_supplier|Alstom
+420|turbine_supplier|Alstom
+421|architect_engineer|KEPCO E&C
+421|constructor|Dong-Ah Construction
+421|rpv_manufacturer|Doosan Heavy Industries
+421|turbine_supplier|Doosan Heavy Industries
+422|architect_engineer|KEPCO E&C
+422|constructor|Dong-Ah Construction
+422|rpv_manufacturer|Doosan Heavy Industries
+422|turbine_supplier|Doosan Heavy Industries
+423|architect_engineer|KEPCO E&C
+423|rpv_manufacturer|Doosan Heavy Industries
+423|turbine_supplier|Doosan Heavy Industries
+424|architect_engineer|KEPCO E&C
+424|rpv_manufacturer|Doosan Heavy Industries
+424|turbine_supplier|Doosan Heavy Industries
+425|constructor|Westinghouse
+425|turbine_supplier|GEC
+426|constructor|Westinghouse
+426|turbine_supplier|GEC
+427|constructor|Hyundai E&C
+427|turbine_supplier|GEC
+428|architect_engineer|Bechtel
+428|constructor|Hyundai E&C
+428|turbine_supplier|GEC
+429|architect_engineer|KEPCO E&C
+429|rpv_manufacturer|Doosan Heavy Industries
+429|turbine_supplier|Doosan Heavy Industries
+430|architect_engineer|KEPCO E&C
+430|rpv_manufacturer|Doosan Heavy Industries
+430|turbine_supplier|Doosan Heavy Industries
+431|architect_engineer|KEPCO E&C
+431|constructor|Hyundai E&C
+431|rpv_manufacturer|Doosan Heavy Industries
+431|turbine_supplier|Doosan Heavy Industries
+432|architect_engineer|KEPCO E&C
+432|constructor|Hyundai E&C
+432|rpv_manufacturer|Doosan Heavy Industries
+432|turbine_supplier|Doosan Heavy Industries
+433|architect_engineer|KEPCO E&C
+433|constructor|Hyundai E&C
+433|rpv_manufacturer|Doosan Heavy Industries
+433|turbine_supplier|Doosan Heavy Industries
+434|architect_engineer|KEPCO E&C
+434|constructor|Hyundai E&C
+434|rpv_manufacturer|Doosan Heavy Industries
+434|turbine_supplier|Doosan Heavy Industries
+435|architect_engineer|KEPCO E&C
+435|constructor|Samsung C&T / Doosan Enerbility / Hanwha E&C
+435|rpv_manufacturer|Doosan Heavy Industries
+435|turbine_supplier|Doosan Heavy Industries
+436|architect_engineer|KEPCO E&C
+436|constructor|Samsung C&T / Doosan Enerbility / Hanwha E&C
+436|rpv_manufacturer|Doosan Heavy Industries
+436|turbine_supplier|Doosan Heavy Industries
+437|architect_engineer|KEPCO E&C
+437|rpv_manufacturer|Doosan Heavy Industries
+437|turbine_supplier|Doosan Heavy Industries
+438|architect_engineer|KEPCO E&C
+438|rpv_manufacturer|Doosan Heavy Industries
+438|turbine_supplier|Doosan Heavy Industries
+439|constructor|AECL
+440|turbine_supplier|Doosan Heavy Industries / General Electric
+441|constructor|Daewoo E&C
+441|turbine_supplier|Doosan Heavy Industries / General Electric
+442|constructor|Daewoo E&C
+442|turbine_supplier|Doosan Heavy Industries / General Electric
+443|architect_engineer|Empresarios Agrupados
+443|turbine_supplier|Westinghouse
+444|architect_engineer|Empresarios Agrupados
+444|turbine_supplier|Westinghouse
+445|turbine_supplier|Westinghouse
+446|turbine_supplier|Westinghouse
+447|constructor|GE
+447|rpv_manufacturer|Rotterdam Dockyard (RDM)
+447|turbine_supplier|General Electric
+448|turbine_supplier|Westinghouse
+449|turbine_supplier|General Electric
+450|architect_engineer|KWU
+450|constructor|KWU
+450|turbine_supplier|KWU
+451|turbine_supplier|Alstom
+452|turbine_supplier|Westinghouse
+453|rpv_manufacturer|Degerfors Järnverk
+454|constructor|ASEA-Atom
+454|turbine_supplier|Stal-Laval
+455|constructor|ASEA-Atom
+455|turbine_supplier|Stal-Laval
+456|turbine_supplier|Stal-Laval
+458|turbine_supplier|Stal-Laval
+459|turbine_supplier|Stal-Laval
+460|turbine_supplier|Stal-Laval
+461|turbine_supplier|Stal-Laval
+463|constructor|Westinghouse
+463|rpv_manufacturer|Rotterdam Dockyard (RDM)
+463|turbine_supplier|Stal-Laval
+464|constructor|Westinghouse
+464|turbine_supplier|Stal-Laval
+465|constructor|Westinghouse
+465|turbine_supplier|Stal-Laval
+466|constructor|Westinghouse
+466|turbine_supplier|Brown Boveri (BBC)
+467|constructor|Westinghouse
+467|turbine_supplier|Brown Boveri (BBC)
+468|architect_engineer|Motor-Columbus
+468|constructor|KWU
+468|turbine_supplier|KWU
+469|constructor|BBC / General Electric
+469|turbine_supplier|Brown Boveri (BBC)
+470|turbine_supplier|Brown Boveri (BBC)
+471|constructor|GE
+471|rpv_manufacturer|Rotterdam Dockyard (RDM)
+471|turbine_supplier|Brown Boveri (BBC)
+472|architect_engineer|Ebasco
+472|constructor|GE
+472|rpv_manufacturer|General Electric
+472|turbine_supplier|Westinghouse
+473|constructor|GE
+473|rpv_manufacturer|General Electric
+473|turbine_supplier|General Electric
+474|constructor|GE
+474|rpv_manufacturer|General Electric
+474|turbine_supplier|Westinghouse
+475|constructor|GE
+475|rpv_manufacturer|General Electric
+475|turbine_supplier|General Electric
+478|constructor|Westinghouse
+478|rpv_manufacturer|Westinghouse
+478|turbine_supplier|General Electric
+479|constructor|Westinghouse
+479|rpv_manufacturer|Westinghouse
+479|turbine_supplier|General Electric
+480|architect_engineer|Atomenergoproekt
+480|constructor|Atomstroyexport
+480|rpv_manufacturer|Atommash
+480|turbine_supplier|GE Steam Power
+481|architect_engineer|Atomenergoproekt
+481|constructor|Atomstroyexport
+481|rpv_manufacturer|Izhora Plants
+481|turbine_supplier|GE Steam Power
+482|architect_engineer|KEPCO E&C
+482|constructor|KEPCO
+482|rpv_manufacturer|Doosan Heavy Industries
+483|architect_engineer|KEPCO E&C
+483|constructor|KEPCO
+483|rpv_manufacturer|Doosan Heavy Industries
+484|architect_engineer|KEPCO E&C
+484|constructor|KEPCO
+484|rpv_manufacturer|Doosan Heavy Industries
+485|architect_engineer|KEPCO E&C
+485|constructor|KEPCO
+485|rpv_manufacturer|Doosan Heavy Industries
+486|architect_engineer|AEI-John Thompson Nuclear Energy Co.
+486|constructor|AEI-John Thompson Nuclear Energy Co.
+486|turbine_supplier|AEI
+487|architect_engineer|AEI-John Thompson Nuclear Energy Co.
+487|constructor|AEI-John Thompson Nuclear Energy Co.
+487|turbine_supplier|AEI
+488|architect_engineer|Nuclear Power Plant Co. (NPPC)
+488|constructor|Nuclear Power Plant Co. (NPPC)
+488|turbine_supplier|C. A. Parsons
+489|architect_engineer|Nuclear Power Plant Co. (NPPC)
+489|constructor|Nuclear Power Plant Co. (NPPC)
+489|turbine_supplier|C. A. Parsons
+490|architect_engineer|UKAEA
+490|constructor|Taylor Woodrow
+490|turbine_supplier|C. A. Parsons
+491|architect_engineer|UKAEA
+491|rpv_manufacturer|Whessoe
+491|turbine_supplier|C. A. Parsons
+492|architect_engineer|UKAEA
+492|turbine_supplier|C. A. Parsons
+493|architect_engineer|UKAEA
+493|turbine_supplier|C. A. Parsons
+494|architect_engineer|UKAEA
+494|turbine_supplier|C. A. Parsons
+495|architect_engineer|UKAEA
+495|turbine_supplier|C. A. Parsons
+496|architect_engineer|UKAEA
+496|constructor|Mitchell Construction
+496|turbine_supplier|C. A. Parsons
+497|architect_engineer|UKAEA
+497|constructor|Mitchell Construction
+497|turbine_supplier|C. A. Parsons
+498|rpv_manufacturer|John Thompson
+498|turbine_supplier|GEC
+499|turbine_supplier|GEC
+500|architect_engineer|TNPG
+500|constructor|TNPG
+500|turbine_supplier|C. A. Parsons
+501|architect_engineer|TNPG
+501|constructor|TNPG
+501|turbine_supplier|C. A. Parsons
+502|turbine_supplier|C. A. Parsons
+503|turbine_supplier|C. A. Parsons
+504|constructor|BNDC
+504|turbine_supplier|GEC
+505|constructor|BNDC
+505|turbine_supplier|GEC
+506|constructor|BNDC
+506|turbine_supplier|GEC
+507|constructor|BNDC
+507|turbine_supplier|GEC
+508|architect_engineer|NNC
+508|constructor|NNC
+508|turbine_supplier|NEI Parsons
+509|architect_engineer|NNC
+509|constructor|NNC
+509|turbine_supplier|NEI Parsons
+510|architect_engineer|English Electric
+510|constructor|English Electric
+510|turbine_supplier|English Electric
+511|architect_engineer|English Electric
+511|constructor|English Electric
+511|turbine_supplier|English Electric
+512|architect_engineer|TNPG
+512|constructor|TNPG
+512|turbine_supplier|GEC
+513|architect_engineer|TNPG
+513|constructor|TNPG
+513|turbine_supplier|GEC
+514|constructor|Bylor
+514|rpv_manufacturer|Framatome
+514|turbine_supplier|Arabelle Solutions
+515|constructor|Bylor
+515|rpv_manufacturer|Framatome
+515|turbine_supplier|Arabelle Solutions
+518|architect_engineer|TNPG
+518|constructor|TNPG
+518|turbine_supplier|C. A. Parsons
+519|architect_engineer|TNPG
+519|constructor|TNPG
+519|turbine_supplier|C. A. Parsons
+520|architect_engineer|TNPG
+520|constructor|TNPG
+520|turbine_supplier|C. A. Parsons
+521|architect_engineer|TNPG
+521|constructor|TNPG
+521|turbine_supplier|C. A. Parsons
+522|architect_engineer|BNDC
+522|constructor|BNDC
+522|turbine_supplier|English Electric
+523|architect_engineer|BNDC
+523|constructor|BNDC
+523|turbine_supplier|English Electric
+524|rpv_manufacturer|Framatome
+524|turbine_supplier|GEC-Alsthom
+525|architect_engineer|NNC
+525|constructor|NNC
+525|turbine_supplier|GEC
+526|architect_engineer|NNC
+526|constructor|NNC
+526|turbine_supplier|GEC
+527|architect_engineer|APC
+527|constructor|APC
+527|turbine_supplier|Richardsons Westgarth
+528|architect_engineer|APC
+528|constructor|APC
+528|turbine_supplier|Richardsons Westgarth
+529|architect_engineer|UKAEA
+529|turbine_supplier|English Electric
+530|architect_engineer|UKAEA
+530|turbine_supplier|GEC
+531|architect_engineer|BNDC
+531|constructor|BNDC
+531|turbine_supplier|English Electric
+532|architect_engineer|BNDC
+532|constructor|BNDC
+532|turbine_supplier|English Electric
+534|turbine_supplier|Turboatom
+535|turbine_supplier|Turboatom
+536|turbine_supplier|Turboatom
+537|turbine_supplier|Power Machines (LMZ)
+538|turbine_supplier|Power Machines (LMZ)
+539|turbine_supplier|Turboatom
+540|turbine_supplier|Skoda
+541|turbine_supplier|Turboatom
+542|turbine_supplier|Turboatom
+543|turbine_supplier|Power Machines (LMZ)
+544|turbine_supplier|Power Machines (LMZ)
+545|rpv_manufacturer|Izhora Plants
+545|turbine_supplier|Turboatom
+546|turbine_supplier|Turboatom
+548|turbine_supplier|Turboatom
+549|turbine_supplier|Turboatom
+550|turbine_supplier|Turboatom
+551|turbine_supplier|Turboatom
+552|turbine_supplier|Turboatom
+553|turbine_supplier|Turboatom
+554|architect_engineer|Bechtel
+554|rpv_manufacturer|Babcock & Wilcox
+554|turbine_supplier|Westinghouse
+555|architect_engineer|Bechtel
+555|rpv_manufacturer|Combustion Engineering
+555|turbine_supplier|General Electric
+556|architect_engineer|Stone & Webster
+556|rpv_manufacturer|Combustion Engineering
+556|turbine_supplier|Westinghouse
+557|architect_engineer|Stone & Webster
+557|rpv_manufacturer|Combustion Engineering
+557|turbine_supplier|Westinghouse
+558|constructor|Bechtel
+558|rpv_manufacturer|Combustion Engineering
+558|turbine_supplier|General Electric
+559|turbine_supplier|General Electric
+560|architect_engineer|Sargent & Lundy
+560|turbine_supplier|Westinghouse
+561|architect_engineer|Sargent & Lundy
+561|turbine_supplier|Westinghouse
+562|architect_engineer|TVA
+562|turbine_supplier|General Electric
+563|architect_engineer|TVA
+563|turbine_supplier|General Electric
+564|architect_engineer|TVA
+564|constructor|TVA
+564|turbine_supplier|General Electric
+565|constructor|Brown & Root
+565|turbine_supplier|General Electric
+566|constructor|Brown & Root
+566|rpv_manufacturer|Chicago Bridge & Iron
+566|turbine_supplier|General Electric
+567|architect_engineer|Sargent & Lundy
+567|rpv_manufacturer|Babcock & Wilcox
+567|turbine_supplier|Westinghouse
+568|architect_engineer|Sargent & Lundy
+568|rpv_manufacturer|Babcock & Wilcox
+568|turbine_supplier|Westinghouse
+569|architect_engineer|Bechtel
+569|constructor|Daniel International
+569|rpv_manufacturer|Combustion Engineering
+569|turbine_supplier|General Electric
+570|architect_engineer|Bechtel
+570|rpv_manufacturer|Combustion Engineering
+570|turbine_supplier|General Electric
+571|architect_engineer|Bechtel
+571|constructor|Bechtel
+571|rpv_manufacturer|Combustion Engineering
+571|turbine_supplier|Westinghouse
+572|turbine_supplier|General Electric
+573|rpv_manufacturer|Combustion Engineering
+573|turbine_supplier|General Electric
+574|turbine_supplier|General Electric
+575|turbine_supplier|Westinghouse
+576|architect_engineer|Gibbs & Hill
+576|constructor|Brown & Root
+576|rpv_manufacturer|Combustion Engineering
+576|turbine_supplier|Allis-Chalmers
+577|rpv_manufacturer|Combustion Engineering
+577|turbine_supplier|Allis-Chalmers
+578|architect_engineer|American Electric Power
+578|rpv_manufacturer|Combustion Engineering
+578|turbine_supplier|General Electric
+579|architect_engineer|American Electric Power
+579|turbine_supplier|Brown Boveri (BBC)
+580|architect_engineer|Burns & Roe
+580|rpv_manufacturer|Combustion Engineering
+580|turbine_supplier|Westinghouse
+581|architect_engineer|Gilbert Associates
+581|turbine_supplier|Westinghouse
+582|architect_engineer|Stone & Webster
+582|rpv_manufacturer|Westinghouse
+582|turbine_supplier|Westinghouse
+583|architect_engineer|Bechtel
+583|constructor|Bechtel
+583|turbine_supplier|General Electric
+584|architect_engineer|Pacific Gas & Electric
+584|constructor|Pacific Gas & Electric
+584|turbine_supplier|Westinghouse
+585|architect_engineer|Pacific Gas & Electric
+585|constructor|Pacific Gas & Electric
+585|turbine_supplier|Westinghouse
+586|architect_engineer|Bechtel
+586|constructor|Bechtel
+586|turbine_supplier|General Electric
+587|architect_engineer|Sargent & Lundy
+587|turbine_supplier|General Electric
+588|architect_engineer|Sargent & Lundy
+588|turbine_supplier|General Electric
+589|architect_engineer|Bechtel
+589|constructor|Bechtel
+589|turbine_supplier|General Electric
+590|turbine_supplier|Allis-Chalmers
+591|architect_engineer|Bechtel
+591|turbine_supplier|Westinghouse
+592|architect_engineer|Bechtel
+592|turbine_supplier|Westinghouse
+593|rpv_manufacturer|Power Reactor Development Company
+593|turbine_supplier|General Electric
+595|constructor|Stone & Webster
+596|rpv_manufacturer|Combustion Engineering
+596|turbine_supplier|General Electric
+597|architect_engineer|Sargent & Lundy
+597|constructor|Ebasco
+597|rpv_manufacturer|General Atomic
+598|architect_engineer|Bechtel
+598|turbine_supplier|General Electric
+599|architect_engineer|Gilbert Associates
+599|constructor|Bechtel
+599|turbine_supplier|Westinghouse
+600|architect_engineer|Bechtel
+600|turbine_supplier|KWU
+601|architect_engineer|Stone & Webster
+601|turbine_supplier|Westinghouse
+602|architect_engineer|Bechtel
+602|constructor|Peter Kiewit Sons
+602|turbine_supplier|General Electric
+603|turbine_supplier|Westinghouse
+604|turbine_supplier|General Electric
+605|turbine_supplier|General Electric
+606|architect_engineer|Bechtel
+606|constructor|Bechtel
+606|turbine_supplier|General Electric
+607|turbine_supplier|General Electric
+609|turbine_supplier|General Electric
+610|turbine_supplier|General Electric
+611|turbine_supplier|Westinghouse
+613|architect_engineer|Sargent & Lundy
+613|turbine_supplier|General Electric
+614|architect_engineer|Sargent & Lundy
+614|turbine_supplier|General Electric
+615|architect_engineer|Bechtel
+615|constructor|Bechtel
+615|turbine_supplier|General Electric
+616|architect_engineer|Bechtel
+616|turbine_supplier|General Electric
+617|architect_engineer|Stone & Webster
+617|constructor|Stone & Webster
+618|rpv_manufacturer|Combustion Engineering
+618|turbine_supplier|Westinghouse
+619|rpv_manufacturer|Rotterdam Dockyard (RDM)
+619|turbine_supplier|Westinghouse
+621|architect_engineer|Bechtel
+621|constructor|Bechtel
+621|turbine_supplier|General Electric
+622|architect_engineer|Stone & Webster
+622|turbine_supplier|General Electric
+623|architect_engineer|Bechtel
+623|constructor|Bechtel
+623|turbine_supplier|General Electric
+624|constructor|Stone & Webster
+624|turbine_supplier|General Electric
+625|architect_engineer|Stone & Webster
+625|constructor|Stone & Webster
+625|turbine_supplier|General Electric
+626|turbine_supplier|Westinghouse
+627|architect_engineer|Stone & Webster
+627|turbine_supplier|Westinghouse
+628|rpv_manufacturer|Babcock & Wilcox
+628|turbine_supplier|General Electric
+629|architect_engineer|Duke Power
+629|constructor|Duke Power
+629|turbine_supplier|General Electric
+630|architect_engineer|Duke Power
+630|constructor|Duke Power
+630|turbine_supplier|General Electric
+631|architect_engineer|Burns & Roe
+631|turbine_supplier|General Electric
+632|turbine_supplier|Westinghouse
+633|architect_engineer|Bechtel
+633|constructor|Bechtel
+633|turbine_supplier|General Electric
+634|architect_engineer|Bechtel
+634|constructor|Bechtel
+634|turbine_supplier|General Electric
+635|architect_engineer|Bechtel
+635|constructor|Bechtel
+635|rpv_manufacturer|Combustion Engineering
+635|turbine_supplier|General Electric
+636|architect_engineer|Pioneer Service & Engineering
+636|turbine_supplier|Allis-Chalmers
+637|architect_engineer|Bechtel
+637|rpv_manufacturer|General Atomic
+638|architect_engineer|Bechtel
+638|turbine_supplier|General Electric
+639|architect_engineer|Bechtel
+639|turbine_supplier|General Electric
+640|architect_engineer|Gilbert Associates
+640|turbine_supplier|General Electric
+641|architect_engineer|Bechtel
+641|constructor|Bechtel
+641|turbine_supplier|General Electric
+642|constructor|Atomics International
+642|turbine_supplier|General Electric
+643|turbine_supplier|Westinghouse
+644|turbine_supplier|Westinghouse
+645|architect_engineer|Pioneer Service & Engineering
+645|turbine_supplier|Westinghouse
+646|architect_engineer|Pioneer Service & Engineering
+646|turbine_supplier|Westinghouse
+647|turbine_supplier|General Electric
+648|architect_engineer|Sargent & Lundy
+648|turbine_supplier|General Electric
+649|turbine_supplier|Westinghouse
+650|architect_engineer|Stone & Webster
+650|constructor|Stone & Webster
+650|turbine_supplier|General Electric
+651|architect_engineer|Ebasco
+651|turbine_supplier|Westinghouse
+652|architect_engineer|Public Service Electric
+652|rpv_manufacturer|Combustion Engineering
+652|turbine_supplier|Westinghouse
+653|architect_engineer|Public Service Electric
+653|rpv_manufacturer|Combustion Engineering
+653|turbine_supplier|Westinghouse
+654|constructor|Bechtel
+654|rpv_manufacturer|Combustion Engineering
+654|turbine_supplier|Westinghouse
+655|architect_engineer|Bechtel
+655|constructor|Bechtel
+655|turbine_supplier|GEC
+656|architect_engineer|Bechtel
+656|constructor|Bechtel
+656|turbine_supplier|GEC
+657|architect_engineer|Gilbert Associates
+657|constructor|Westinghouse
+657|turbine_supplier|General Electric
+658|architect_engineer|United Engineers
+658|turbine_supplier|General Electric
+659|turbine_supplier|Westinghouse
+660|architect_engineer|TVA
+660|turbine_supplier|Westinghouse
+661|rpv_manufacturer|Combustion Engineering
+661|turbine_supplier|Westinghouse
+662|architect_engineer|Stone & Webster
+662|turbine_supplier|General Electric
+663|architect_engineer|Bechtel
+663|turbine_supplier|Westinghouse
+664|architect_engineer|Bechtel
+664|turbine_supplier|Westinghouse
+665|architect_engineer|Ebasco
+665|rpv_manufacturer|Combustion Engineering
+665|turbine_supplier|Westinghouse
+666|architect_engineer|Ebasco
+666|rpv_manufacturer|Combustion Engineering
+666|turbine_supplier|Westinghouse
+667|turbine_supplier|General Electric
+668|architect_engineer|Stone & Webster
+668|turbine_supplier|Westinghouse
+669|architect_engineer|Stone & Webster
+669|turbine_supplier|Westinghouse
+670|architect_engineer|Bechtel
+670|constructor|Bechtel
+670|turbine_supplier|General Electric
+671|architect_engineer|Bechtel
+671|constructor|Bechtel
+671|turbine_supplier|General Electric
+672|turbine_supplier|General Electric
+673|turbine_supplier|Westinghouse
+675|architect_engineer|Bechtel
+675|constructor|Bechtel
+675|turbine_supplier|Westinghouse
+676|architect_engineer|Bechtel
+676|turbine_supplier|Westinghouse
+677|architect_engineer|Ebasco
+677|constructor|Ebasco
+677|turbine_supplier|General Electric
+678|architect_engineer|Bechtel
+678|turbine_supplier|General Electric
+679|architect_engineer|Bechtel
+679|turbine_supplier|General Electric
+680|rpv_manufacturer|Doosan Heavy Industries
+680|turbine_supplier|Toshiba
+681|rpv_manufacturer|Doosan Heavy Industries
+681|turbine_supplier|Toshiba
+682|architect_engineer|Ebasco
+682|rpv_manufacturer|Combustion Engineering
+682|turbine_supplier|Westinghouse
+683|architect_engineer|TVA
+683|turbine_supplier|Westinghouse
+684|architect_engineer|TVA
+684|turbine_supplier|Westinghouse
+685|turbine_supplier|General Electric
+686|architect_engineer|Stone & Webster
+686|constructor|Stone & Webster
+686|rpv_manufacturer|Babcock & Wilcox
+686|turbine_supplier|Westinghouse
+687|turbine_supplier|Westinghouse
+688|turbine_supplier|Westinghouse
+689|turbine_supplier|Harbin Electric
+690|turbine_supplier|Harbin Electric
+691|constructor|CNNC
+691|rpv_manufacturer|China First Heavy Industries
+691|turbine_supplier|Harbin Electric
+692|turbine_supplier|Dongfang Electric
+693|turbine_supplier|Dongfang Electric
+694|turbine_supplier|Dongfang Electric
+695|rpv_manufacturer|China First Heavy Industries
+695|turbine_supplier|Harbin Electric
+696|turbine_supplier|Harbin Electric
+697|constructor|CNNC
+697|turbine_supplier|Harbin Electric
+698|constructor|CNNC
+698|turbine_supplier|Harbin Electric
+699|turbine_supplier|Harbin Electric
+700|turbine_supplier|Harbin Electric
+701|constructor|CGN
+701|turbine_supplier|Shanghai Electric
+702|constructor|CGN
+702|turbine_supplier|Shanghai Electric
+703|constructor|CNNC
+703|turbine_supplier|Dongfang Electric
+704|constructor|CNNC
+704|turbine_supplier|Dongfang Electric
+705|constructor|Atomstroyexport
+705|rpv_manufacturer|Atommash
+705|turbine_supplier|Shanghai Electric
+706|constructor|Atomstroyexport
+706|rpv_manufacturer|Atommash
+706|turbine_supplier|Shanghai Electric
+707|constructor|Atomstroyexport
+707|rpv_manufacturer|Atommash
+707|turbine_supplier|Shanghai Electric
+708|constructor|Atomstroyexport
+708|rpv_manufacturer|Atommash
+708|turbine_supplier|Shanghai Electric
+709|constructor|CNNC
+709|turbine_supplier|Shanghai Electric
+710|constructor|CNNC
+710|turbine_supplier|Shanghai Electric
+711|rpv_manufacturer|Shanghai Electric
+711|turbine_supplier|Dongfang Electric
+712|turbine_supplier|Dongfang Electric
+713|turbine_supplier|Dongfang Electric
+714|turbine_supplier|Dongfang Electric
+715|constructor|CNNC
+715|turbine_supplier|Dongfang Electric
+716|turbine_supplier|Harbin Electric
+717|constructor|CGN
+717|turbine_supplier|Harbin Electric
+718|constructor|Atomstroyexport
+718|rpv_manufacturer|Izhora Plants
+719|constructor|Atomstroyexport
+719|rpv_manufacturer|Atommash
+720|constructor|Atomstroyexport
+721|constructor|Atomstroyexport
+722|architect_engineer|Atomenergoproekt
+722|constructor|Atomstroyexport
+722|rpv_manufacturer|Atommash
+722|turbine_supplier|GE Steam Power
+723|architect_engineer|Atomenergoproekt
+723|constructor|Atomstroyexport
+723|rpv_manufacturer|Atommash
+723|turbine_supplier|GE Steam Power
+724|architect_engineer|Atomenergoproekt
+724|rpv_manufacturer|Atommash
+724|turbine_supplier|Power Machines (LMZ)
+725|architect_engineer|Atomenergoproekt
+725|rpv_manufacturer|Atommash
+725|turbine_supplier|Power Machines (LMZ)
+726|architect_engineer|Atomproekt
+726|constructor|Titan-2
+726|turbine_supplier|Power Machines (LMZ)
+727|constructor|Titan-2
+728|constructor|China Zhongyuan Engineering
+729|constructor|Atomstroyexport
+729|turbine_supplier|Arabelle Solutions
+730|turbine_supplier|Dongfang Electric
+731|turbine_supplier|Dongfang Electric
+732|turbine_supplier|Dongfang Electric
+733|turbine_supplier|Dongfang Electric
+734|architect_engineer|NPCIL
+734|constructor|NPCIL
+734|turbine_supplier|Alstom-BHEL
+735|architect_engineer|NPCIL
+735|constructor|NPCIL
+735|turbine_supplier|Alstom-BHEL
+738|architect_engineer|Atomproekt
+738|constructor|Titan-2
+738|turbine_supplier|Power Machines (LMZ)
+739|architect_engineer|KEPCO E&C
+739|constructor|Hyundai E&C
+739|rpv_manufacturer|Doosan Heavy Industries
+739|turbine_supplier|Doosan Heavy Industries
+741|constructor|Aecon Kiewit Nuclear Partners
+741|rpv_manufacturer|BWX Technologies
+741|turbine_supplier|Arabelle Solutions
+742|turbine_supplier|Dongfang Electric
+743|turbine_supplier|Harbin Electric
+744|turbine_supplier|Harbin Electric
+745|turbine_supplier|Harbin Electric
+746|architect_engineer|KEPCO E&C
+746|constructor|Hyundai E&C
+746|turbine_supplier|Doosan Heavy Industries

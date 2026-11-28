@@ -373,11 +373,25 @@ def main():
         issues += 1
     else:
         whitelist = set()
+        attested = {}  # (reactor_id, field) -> attested value, when known
+        # The attested value is the live value frozen in attested_snapshot.psv (reactor_id|field|value) by
+        # build_attested_snapshot.py when value comparison started (2026-11-27). final_verdicts.psv corrected_value
+        # is in long form (e.g. 'CGN (CGNPC)' vs house 'CGN'), so it is used only for keys the snapshot lacks.
+        # A new attested value: append a verdict line AND update its snapshot line in the same change.
+        snap_path = os.path.join(os.path.dirname(verdicts_path), "attested_snapshot.psv")
+        if os.path.exists(snap_path):
+            with open(snap_path, encoding="utf-8") as sf:
+                for ln in sf:
+                    p = ln.rstrip("\n").split("|")
+                    if len(p) == 3 and p[0].isdigit():
+                        attested[(int(p[0]), p[1])] = p[2]
         with open(verdicts_path, encoding="utf-8") as vf:
             for ln in vf:
                 p = ln.rstrip("\n").split("|")
                 if len(p) >= 7 and p[6] == "yes":
                     whitelist.add((int(p[0]), p[3]))
+                    if len(p) >= 8 and p[7].strip():
+                        attested.setdefault((int(p[0]), p[3]), p[7].strip())
         colmap = {"constructor": "constructor", "architect_engineer": "architect_engineer",
                   "turbine_supplier": "turbine_supplier",
                   "rpv_manufacturer": "pressure_vessel_manufacturer"}
@@ -387,8 +401,11 @@ def main():
                     f"SELECT d.reactor_id, r.plant_name, r.unit_number, d.{col} AS val "
                     f"FROM reactor_details d JOIN reactors r ON r.id = d.reactor_id "
                     f"WHERE d.{col} IS NOT NULL"):
-                if (r["reactor_id"], field) not in whitelist:
+                k = (r["reactor_id"], field)
+                if k not in whitelist:
                     drift.append((r["plant_name"], r["unit_number"], field, r["val"]))
+                elif k in attested and str(r["val"]).strip() != attested[k]:
+                    drift.append((r["plant_name"], r["unit_number"], field, f"{r['val']} (attested: {attested[k]})"))
         if drift:
             print(f"  FAIL: {len(drift)} unattested vendor value(s) present:")
             for plant, unit, field, val in drift[:20]:

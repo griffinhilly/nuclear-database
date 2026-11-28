@@ -78,11 +78,15 @@ def endpoints(db):
 
 def fetch_all(mod, eps):
     c = mod.app.test_client()
-    paid = next(k for k, v in mod.VALID_API_KEYS.items() if v.get("tier") == "paid")
+    # Keys come only from Fly secrets since Oct 16, and the whole API is free while PAID_TIER_ENABLED is off,
+    # so run keyless when no paid key is configured (a local comparison must never need a real key).
+    paid = next((k for k, v in getattr(mod, "VALID_API_KEYS", {}).items() if v.get("tier") == "paid"), None)
+    if paid is None and getattr(mod, "PAID_TIER_ENABLED", False):
+        raise SystemExit("PAID_TIER_ENABLED is on but no paid key is configured for this run")
     res = {}
     for e in eps:
         sep = "&" if "?" in e else "?"
-        r = c.get(f"{e}{sep}api_key={paid}")
+        r = c.get(f"{e}{sep}api_key={paid}" if paid else e)
         res[e] = flatten(r.get_json()) if r.status_code == 200 and r.is_json else {"__status__": r.status_code}
     return res
 
