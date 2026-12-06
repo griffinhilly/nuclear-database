@@ -2,12 +2,12 @@
 
 ## Overview
 
-Flask web app serving a global nuclear reactor database with 743 reactors across 39 countries, plus 121 planned reactors. Backed by SQLite (`nuclear_reactors.db`) with reactor specs, generation history (1954-2025), and geographic coordinates. Structured fields aligned to the IAEA PRIS JSON API (pris-stats.iaea.org) in the Oct 2026 audit (migrations 023-028); PRIS pulls/diffs: `scripts/pris_api_pull.py`, `scripts/pris_api_diff.py`.
+Flask web app serving a global nuclear reactor database with 749 reactors across 39 countries, plus 115 planned reactors (as of the Dec 5 release, migration 042). Backed by SQLite (`nuclear_reactors.db`) with reactor specs, generation history (1954-2025), and geographic coordinates. Structured fields aligned to the IAEA PRIS JSON API (pris-stats.iaea.org) in the Oct 2026 audit (migrations 023-028); PRIS pulls/diffs: `scripts/pris_api_pull.py`, `scripts/pris_api_diff.py`.
 
 ## Architecture
 
 - **`app.py`** — Main Flask app. All routes, API endpoints, validation logic. Runs on port 5001 locally, 8080 on Fly.io.
-- **`templates/`** — 10 Jinja2 templates (dashboard, 8 detail pages, sources page). Client-side JS with Chart.js and Leaflet.
+- **`templates/`** — Jinja2 templates (dashboard, detail pages, sources, contributions, error page, embed map; partials `_meta.html`, `_reg_footer.html`). Client-side JS with Chart.js and Leaflet.
 - **`nuclear_reactors.db`** — SQLite database. Key tables: `reactors`, `generation_annual`, `capacity_changes`, `countries`, `technologies`, `planned_reactors`, `design_lineages`, `design_series_info`.
 - **`start.sh`** — Entrypoint for Fly.io. Copies DB from image to persistent volume on every deploy.
 
@@ -21,6 +21,7 @@ Flask web app serving a global nuclear reactor database with 743 reactors across
 - **`SITE_URL`** (env) sets the public address for canonical links, previews and the sitemap. Set it as a Fly secret/env when the site moves to its REG address.
 - **`/robots.txt`, `/sitemap.xml`** (every reactor, plant, country, technology, status, owner, supplier, model, lineage and planned page). `/embed/map` is noindex. Branded 404/500 page: `templates/error.html`; `/api/*` errors stay JSON.
 - **Reader corrections**: "Suggest a correction" in `_reg_footer.html` → `POST /api/corrections` → `/data/submissions.db` on whichever Fly machine took the request (3 machines, one volume each). Review with `python scripts/review_submissions.py list|accept|decline` — it reads every machine through `/admin/api/submissions` (header `fly-force-instance-id`), authorized by the `ADMIN_TOKEN` Fly secret; the local copy of that credential lives in `~/.config/nuclear-database/admin_token`, never in the repo. Accepting writes a public line to `data/contributions.json`; commit + deploy publishes it on `/contributions`. The data change itself still goes through a migration.
+- **Pre-launch fixes (Nov 6; committed e762bd0 on 2026-12-06)**: `review_submissions.py erase EMAIL [--name]` (clears a submitter's email on every machine) and `check` (exit 3 = new submissions, 2 = a machine failed). Env switches: `SUBMISSION_ALERT=log` (log line per new correction; unset = off), `API_RATE_LIMIT_PER_MIN` (600; 0 = off). Subjects the site links to but has no page for get an explained 404 from `explain_missing()` in app.py. Any reader-facing wording takes no position on whether nuclear power is good or bad (REG-FACTS Positioning). Tests: `python -m pytest tests -q`.
 
 ## Running
 
@@ -42,7 +43,7 @@ Dependencies: `flask`, `gunicorn` (see `requirements.txt`). Uses Python 3.8+ wit
 git push origin main
 ~/.fly/bin/flyctl.exe deploy --remote-only   # NOT fly.exe: that symlink is 0 bytes and Windows blocks it
 ```
-- **Smart App Control blocks the current `flyctl.exe` (Oct 15)**; the March build still runs: `~/.fly/bin/flyctl.exe.old deploy ../ndb-deploy --remote-only` (pass the worktree path; don't cd the session into it).
+- **Smart App Control blocks BOTH flyctl builds since 2026-12-06 10:34** (Code Integrity events 3033/3077 for `flyctl.exe.old`; `flyctl.exe` since Oct 15). Do not work around it. **Current route: Griffin deploys from his MacBook Pro** (Intel; `~/.fly/bin/flyctl` from fly.io/install.sh, since Homebrew dropped Intel Macs; Fly login = his personal Gmail) from a fresh `git clone --depth 1` of main, until a GitHub Actions deploy exists (PLAN.md Next). The desktop cannot SSH into the Mac (no key). Until Dec 6 the March build ran: `~/.fly/bin/flyctl.exe.old deploy ../ndb-deploy --remote-only` (pass the worktree path; don't cd the session into it).
 - **Deploy what's committed, not the working tree**: the Docker build copies files from disk, so uncommitted prototypes ship too. To deploy only HEAD: `git worktree add ../ndb-deploy HEAD`, deploy from there, then `git worktree remove`.
 - **Line endings**: `start.sh` must be LF. `.gitattributes` forces `*.sh eol=lf`; a CRLF `start.sh` crash-loops every machine ("./start.sh: No such file or directory", outage 2026-10-14). After any deploy, check `https://nuclear-database.fly.dev/api/stats`.
 
@@ -73,6 +74,11 @@ git push origin main
 
 - When modifying map, charts, capacity factor, or design lineage pages → read `guides/feature-decisions.md`
 - When adding or verifying reactor data → read `guides/data-quality.md`
+- Before asking Griffin which source or value wins, or building any data fix → read `guides/data-rules.md` (R1-R17, his decisions since Nov 27; apply them, never re-ask a settled rule)
 - When doing bulk data updates → read `migrations/README.md` and follow the Data Change Protocol above
 - When re-running or extending the WNA audit → read `wna_audit.py` header comments and `MEMORY.md` decisions
 - When debugging issues that may trace to prior work → read `guides/session-log.md`
+
+## From global memory (moved 2026-11-06)
+Tags: reg, analysis — read ~/.claude/tags/<tag>.md for each at session start.
+- Nuclear coordinates → Wikipedia GeoData is gold standard; never dismiss small discrepancies.
