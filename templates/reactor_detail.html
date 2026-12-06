@@ -100,6 +100,12 @@
             text-align: right;
         }
         .stat-value.highlight { color: var(--accent); }
+        .stat-note {
+            display: block;
+            margin-top: 4px;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+        }
         .stat-value a { color: var(--accent); text-decoration: none; }
         .stat-value a:hover { text-decoration: underline; }
 
@@ -425,6 +431,11 @@
                 <div class="stat-row">
                     <span class="stat-label">Operator</span>
                     <span class="stat-value">${reactor.operator}</span>
+                </div>` : ''}
+                ${reactor.decommissioning_company ? `
+                <div class="stat-row">
+                    <span class="stat-label">Decommissioning company</span>
+                    <span class="stat-value">${escapeHtml(reactor.decommissioning_company)}<span class="stat-note">The company responsible for the shut-down unit today, usually the licence holder for its decommissioning.</span></span>
                 </div>` : ''}
                 <div class="stat-row">
                     <span class="stat-label">Thermal Capacity</span>

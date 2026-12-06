@@ -12,10 +12,17 @@ usage:
   python scripts/review_submissions.py list [--all]
   python scripts/review_submissions.py accept MACHINE:ID "Public one-line summary of the update"
   python scripts/review_submissions.py decline MACHINE:ID
+  python scripts/review_submissions.py erase someone@example.com [--name]   # every machine
+  python scripts/review_submissions.py check    # exit 3 if any new submissions (for a scheduled task)
   options: --site URL (default env NDB_SITE_URL or https://nuclear-database.fly.dev)
            --machines id1,id2    --local (talk to http://127.0.0.1:5001, no machine routing)
-last_run: 2026-10-16
+          list, check and erase go on past a machine that fails, report it, and exit 2 at the end.
+          check exits 3 when it saw new submissions (even if a machine failed), 2 if a machine
+          failed and none were seen, 0 if all machines answered with none. erase exits 1 when
+          no row matched (typo guard).
+last_run: 2026-11-06
 """
+import http.client
 import json
 import os
 import subprocess
@@ -63,6 +70,10 @@ def machine_ids():
     sys.exit("Could not list Fly machines; pass --machines id1,id2,id3")
 
 
+class MachineError(Exception):
+    pass
+
+
 def call(site, path, machine, cred, body=None):
     headers = {"Authorization": f"Bearer {cred}", "User-Agent": "review-submissions"}
     if machine != "local":
@@ -76,7 +87,25 @@ def call(site, path, machine, cred, body=None):
         with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
-        sys.exit(f"{machine}: HTTP {e.code} on {path}")
+        raise MachineError(f"{machine}: HTTP {e.code} on {path}") from e
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
+        raise MachineError(f"{machine}: {type(e).__name__}: {e} on {path}") from e
+
+
+def each_machine(machines, fn):
+    """Run fn(machine) on every machine; a failure is reported and skipped, not fatal.
+    Returns the list of failure messages."""
+    failed = []
+    for m in machines:
+        try:
+            fn(m)
+        except MachineError as e:
+            print(f"FAILED {e}  (skipped; other machines still checked)")
+            failed.append(str(e))
+        except (KeyError, TypeError) as e:
+            print(f"FAILED {m}: unexpected response ({type(e).__name__}: {e})  (skipped)")
+            failed.append(f"{m}: unexpected response")
+    return failed
 
 
 def main(argv):
@@ -92,48 +121,88 @@ def main(argv):
     cred = credential()
     cmd = argv[0] if argv else "list"
 
-    if cmd == "list":
+    if cmd in ("list", "check"):
         q = "?status=all" if "--all" in argv else ""
         total = 0
-        for m in machines:
+
+        def one(m):
+            nonlocal total
             res = call(site, "/admin/api/submissions" + q, m, cred)
             if res.get("machine") not in (m, "local"):
                 print(f"WARNING: asked for machine {m}, answered by {res.get('machine')}")
+            total += len(res["submissions"])
+            if cmd == "check":
+                print(f"{m}: {len(res['submissions'])} new")
+                return
             for r in res["submissions"]:
-                total += 1
                 print(f"{m}:{r['id']} [{r['status']}] {r['created_at']}  {r['page_title']} ({r['page_url']})")
                 print(f"   what:     {r['what']}")
                 print(f"   proposed: {r['proposed']}")
                 print(f"   source:   {r['source']}")
                 print(f"   from:     {r['name'] or '-'} <{r['email'] or '-'}>  credit_ok={r['credit_ok']}")
-        print(f"{total} submission(s) across {len(machines)} machine(s)")
+
+        failed = each_machine(machines, one)
+        print(f"{total} submission(s) across {len(machines) - len(failed)} of {len(machines)} machine(s)")
+        if cmd == "check" and total:
+            return 3
+        return 2 if failed else 0
+
+    if cmd == "erase" and len(argv) >= 2 and "@" in argv[1]:
+        body = {"email": argv[1], "name": "--name" in argv}
+        erased = 0
+
+        def one(m):
+            nonlocal erased
+            res = call(site, "/admin/api/erase", m, cred, body)
+            if res.get("machine") not in (m, "local"):
+                print(f"WARNING: asked for machine {m}, answered by {res.get('machine')}")
+            print(f"{m}: erased from {res['erased']} row(s)")
+            erased += res["erased"]
+
+        failed = each_machine(machines, one)
+        print(f"{erased} row(s) erased across {len(machines) - len(failed)} of {len(machines)} machine(s)")
+        if any(e.get("credit") for e in (json.loads(CONTRIB.read_text(encoding="utf-8")) if CONTRIB.exists() else [])):
+            print(f"Note: {CONTRIB.relative_to(ROOT)} holds public credit names; erase does not touch it.")
+        if failed:
+            return 2
+        if not erased:
+            print("No row matched that email on any machine that answered. Check the spelling.")
+            return 1
         return 0
 
     if cmd in ("accept", "decline") and len(argv) >= 2 and ":" in argv[1]:
-        m, sid = argv[1].rsplit(":", 1)
-        status = "accepted" if cmd == "accept" else "declined"
-        summary = argv[2] if len(argv) > 2 else None
-        if status == "accepted" and not summary:
-            print("accept needs a public one-line summary")
-            return 1
-        rows = {str(r["id"]): r for r in call(site, "/admin/api/submissions?status=all", m, cred)["submissions"]}
-        if sid not in rows:
-            sys.exit(f"No submission {sid} on machine {m}")
-        res = call(site, f"/admin/api/submissions/{sid}", m, cred, {"status": status, "public_summary": summary})
-        print(f"{res['updated']} row(s) marked {status} on {res['machine']}")
-        if status == "accepted" and res["updated"]:
-            r = rows[sid]
-            entries = json.loads(CONTRIB.read_text(encoding="utf-8")) if CONTRIB.exists() else []
-            entries.append({"date": date.today().isoformat(), "summary": summary,
-                            "page_url": r["page_url"], "page_title": r["page_title"],
-                            "credit": r["name"] if r["credit_ok"] and (r["name"] or "").strip() else None,
-                            "ref": f"{m}:{sid}"})
-            CONTRIB.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            print(f"Added to {CONTRIB.relative_to(ROOT)}; commit and deploy to publish.")
-        return 0
+        try:
+            return resolve(site, cred, cmd, argv)
+        except MachineError as e:
+            sys.exit(str(e))
 
     print(__doc__)
     return 1
+
+
+def resolve(site, cred, cmd, argv):
+    """accept / decline one submission on one machine."""
+    m, sid = argv[1].rsplit(":", 1)
+    status = "accepted" if cmd == "accept" else "declined"
+    summary = argv[2] if len(argv) > 2 else None
+    if status == "accepted" and not summary:
+        print("accept needs a public one-line summary")
+        return 1
+    rows = {str(r["id"]): r for r in call(site, "/admin/api/submissions?status=all", m, cred)["submissions"]}
+    if sid not in rows:
+        sys.exit(f"No submission {sid} on machine {m}")
+    res = call(site, f"/admin/api/submissions/{sid}", m, cred, {"status": status, "public_summary": summary})
+    print(f"{res['updated']} row(s) marked {status} on {res['machine']}")
+    if status == "accepted" and res["updated"]:
+        r = rows[sid]
+        entries = json.loads(CONTRIB.read_text(encoding="utf-8")) if CONTRIB.exists() else []
+        entries.append({"date": date.today().isoformat(), "summary": summary,
+                        "page_url": r["page_url"], "page_title": r["page_title"],
+                        "credit": r["name"] if r["credit_ok"] and (r["name"] or "").strip() else None,
+                        "ref": f"{m}:{sid}"})
+        CONTRIB.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"Added to {CONTRIB.relative_to(ROOT)}; commit and deploy to publish.")
+    return 0
 
 
 if __name__ == "__main__":

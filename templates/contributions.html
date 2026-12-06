@@ -38,7 +38,7 @@
             <span class="date">{{ r.date }}</span>
             <span class="what">{{ r.summary or 'Data updated' }}</span>
             <span class="meta">
-                {% if r.page_url %}<a href="{{ r.page_url }}">{{ r.page_title or r.page_url }}</a>{% endif %}
+                {% if r.page_url is local_path %}<a href="{{ r.page_url }}">{{ r.page_title or r.page_url }}</a>{% elif r.page_title %}{{ r.page_title }}{% endif %}
                 {% if r.credit %} &middot; contributed by {{ r.credit }}{% else %} &middot; contributed by a reader{% endif %}
             </span>
         </li>

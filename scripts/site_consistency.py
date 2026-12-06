@@ -617,9 +617,36 @@ def check_launch_plumbing(R, c, site):
     r = c.get("/robots.txt")
     R.check("robots.txt serves and points to the sitemap", r.status_code == 200 and b"Sitemap:" in r.data,
             f"HTTP {r.status_code}")
+    em = c.get("/embed/map")
+    R.check("/embed/ is crawlable so crawlers can read its noindex tag", b"Disallow: /embed" not in r.data
+            and em.status_code == 200 and b'name="robots" content="noindex"' in em.data, f"embed HTTP {em.status_code}")
     r = c.get("/no-such-page-xyz")
     R.check("unknown pages get the branded 404", r.status_code == 404 and b"Go to the homepage" in r.data,
             f"HTTP {r.status_code}")
+    # Soft 404s (fixed 2026-11-06): detail pages fill in from the browser, so an unknown subject used
+    # to get a 200 and an empty page. Unknown subjects must 404; every sitemap page must still 200.
+    soft = [p for p in ["/reactor/999999999", "/plant/Nowhere-xyz", "/country/Atlantis-xyz", "/owner/No Such Owner xyz",
+                        "/technology/XYZ", "/status/No-such-status", "/supplier/No-such-supplier",
+                        "/model/No-such-model-xyz", "/lineage/no-such-lineage", "/planned/No-such-project"]
+            if (lambda r: r.status_code != 404 or b"Go to the homepage" not in r.data)(c.get(p))]
+    R.check("unknown reactor/plant/country/owner/... pages get the branded 404 (no soft 404s)", not soft, f"{soft}")
+    page_locs = [re.sub(r"^https?://[^/]+", "", l) for l in locs]
+    not_ok = [(p, s) for p in page_locs if (s := c.get(p).status_code) != 200]
+    R.check(f"every sitemap page returns 200 ({len(page_locs)} pages)", not not_ok, f"{short(not_ok)}")
+    # Links built in the browser to subjects with no page (each now a hard 404): planned pages link
+    # their country and model, lineage trees link each series. WARN until each gets a page or no link.
+    has = lambda kind, v: bool(site.query_db(site.PAGE_LOOKUPS[kind], (v,)))
+    dead = sorted({f"/country/{r['v']}" for r in site.query_db(
+                       "SELECT DISTINCT c.name AS v FROM planned_reactors p JOIN countries c ON p.country_id = c.id")
+                   if not has("country", r["v"])}
+                  | {f"/model/{r['v']}" for r in site.query_db(
+                       "SELECT DISTINCT model AS v FROM planned_reactors WHERE model IS NOT NULL AND model != '' "
+                       "UNION SELECT design_series FROM design_series_info WHERE design_series IS NOT NULL")
+                     if not has("model", r["v"])})
+    unexplained = [u for u in dead if b"No dedicated page" not in c.get(urllib.parse.quote(u, safe="/")).data]
+    R.check("in-site links to subjects with no page get a 404 that explains why (planned-only country, "
+            "planned design name, empty lineage series)", not unexplained,
+            f"{len(dead)} such links; without an explanation: {short(unexplained, 30)}")
     if not site.PAID_TIER_ENABLED:
         bad = [u for u in ["/api/reactors?limit=1", "/api/planned", "/api/map", "/api/reactors/search?q=Kori"]
                if c.get(u).status_code != 200]

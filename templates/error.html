@@ -13,6 +13,10 @@
         .err .code { font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; color: var(--reg-blue-cobalt); font-weight: 600; }
         .err h1 { font-size: 2rem; font-weight: 500; margin: 8px 0 12px; }
         .err p { color: var(--text-secondary); margin: 0 0 22px; }
+        .err-related { list-style: none; margin: -6px 0 26px; padding: 0; border-top: 1px solid var(--border); }
+        .err-related li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .err-related a { color: var(--reg-blue-cobalt); }
+        .err-related span { color: var(--text-secondary); font-size: .88rem; }
         .err-links { display: flex; flex-wrap: wrap; gap: 10px; }
         .err-links a { padding: 9px 16px; border: 1px solid var(--reg-blue-cobalt); border-radius: 4px; color: var(--reg-blue-cobalt); text-decoration: none; font-size: .92rem; }
         .err-links a.primary { background: var(--reg-blue-cobalt); color: #fff; }
@@ -21,9 +25,15 @@
 <body>
 {% include '_reg_nav.html' %}
 <main class="err">
-    <div class="code">Error {{ code }}</div>
+    <div class="code">{{ eyebrow or ('Error ' ~ code) }}</div>
     <h1>{{ heading }}</h1>
     <p>{{ message }}</p>
+    {% if related %}
+    <ul class="err-related">
+        {% for r in related %}<li><a href="{{ r.url }}">{{ r.label }}</a>{% if r.note %} <span>&middot; {{ r.note }}</span>{% endif %}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
     <div class="err-links">
         <a class="primary" href="/">Go to the homepage</a>
         <a href="/lineages">Design lineages</a>

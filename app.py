@@ -7,7 +7,7 @@ Main entry point for deployment.
 import os
 import sys
 import sqlite3
-from flask import Flask, jsonify, request, render_template, redirect
+from flask import Flask, jsonify, request, render_template, redirect, abort
 from datetime import datetime
 from functools import wraps
 from pathlib import Path
@@ -21,6 +21,9 @@ DB_PATH = Path(os.environ.get('DATABASE_PATH', BASE_DIR / "nuclear_reactors.db")
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 app.config['JSON_SORT_KEYS'] = False
+# Request-size cap. The largest legitimate body is a reader correction (~10 KB of clipped fields);
+# nothing on the site uploads files. Larger bodies get 413 before the app reads them.
+app.config['MAX_CONTENT_LENGTH'] = 64 * 1024
 
 # The API is free (Griffin, 2026-10-16). The paid tier is kept, switched off, in case it returns:
 # set PAID_TIER_ENABLED=1 and API_KEY_PAID / API_KEY_FREE as Fly secrets. Keys come only from
@@ -46,6 +49,18 @@ def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+def reactor_column_sql(column):
+    """'r.<column>' if the reactors table has that column, else 'NULL'.
+
+    Lets the code ship before (or survive a rollback of) the migration that adds the column.
+    Used for decommissioning_company (migration 043, data rule R2).
+    """
+    conn = get_db()
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(reactors)")}
+    conn.close()
+    return f"r.{column}" if column in cols else "NULL"
+
 
 def query_db(sql, params=None):
     """Execute query and return results as list of dicts."""
@@ -220,7 +235,7 @@ def page_meta():
             key, t, d = simple[ep]
             v = va.get(key, '')
             return (t.format(v), d.format(v))
-    except sqlite3.Error:
+    except (sqlite3.Error, OverflowError):     # OverflowError: an id too big for SQLite
         pass
     fixed = {
         'home': (SITE_NAME, DEFAULT_DESCRIPTION),
@@ -250,7 +265,7 @@ def inject_page_meta():
 
 @app.route('/robots.txt')
 def robots_txt():
-    body = (f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /embed/\nDisallow: /admin/\n\n"
+    body = (f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\n\n"
             f"Sitemap: {site_url()}/sitemap.xml\n")
     return app.response_class(body, mimetype='text/plain')
 
@@ -290,12 +305,135 @@ def not_found(e):
                            message="We couldn't find that page. It may have moved, or the address may be mistyped."), 404
 
 
+@app.errorhandler(413)
+def too_large(e):
+    if request.path.startswith('/api/'):
+        return jsonify({'error': 'Request too large', 'code': 413}), 413
+    return render_template('error.html', code=413, heading='Request too large',
+                           message="That request was larger than this site accepts."), 413
+
+
 @app.errorhandler(500)
 def server_error(e):
     if request.path.startswith('/api/'):
         return jsonify({'error': 'Server error', 'code': 500}), 500
     return render_template('error.html', code=500, heading='Something went wrong',
                            message="The page hit an error on our side. Please try again in a minute."), 500
+
+
+# Light rate limit on /api/*: a fixed one-minute window per client IP, counted in this worker's
+# memory (so the real ceiling is the limit x 2 workers x 3 machines). It is a brake on scrapers,
+# not a quota: a homepage load makes about 18 API calls, and a 429 shows as
+# "not found" on detail pages, so keep it generous. Loopback is exempt so local checks
+# (site_consistency.py, tests) never trip it. API_RATE_LIMIT_PER_MIN=0 switches it off.
+API_RATE_LIMIT_PER_MIN = int(os.environ.get('API_RATE_LIMIT_PER_MIN', '600'))
+_api_window = {'minute': None, 'counts': {}}
+
+def client_key():
+    """Rate-limit key: the client IP from Fly's proxy; for IPv6, its /64 (one subscriber's block)."""
+    import ipaddress
+    ip = request.headers.get('Fly-Client-IP') or request.remote_addr or '?'
+    try:
+        addr = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        return ip
+    if addr.version == 6 and not addr.is_loopback:
+        return str(ipaddress.ip_network(f"{addr}/64", strict=False))
+    return str(addr)
+
+@app.before_request
+def api_rate_limit():
+    if API_RATE_LIMIT_PER_MIN <= 0 or not request.path.startswith('/api/'):
+        return None
+    ip = client_key()
+    if ip in ('127.0.0.1', '::1'):
+        return None
+    import time
+    now = time.time()
+    minute = int(now // 60)
+    if _api_window['minute'] != minute:          # new window: drop every old count
+        _api_window['minute'], _api_window['counts'] = minute, {}
+    n = _api_window['counts'].get(ip, 0) + 1
+    _api_window['counts'][ip] = n
+    if n > API_RATE_LIMIT_PER_MIN:
+        return (jsonify({'error': 'Rate limit exceeded; try again in a minute', 'code': 429}), 429,
+                {'Retry-After': str(60 - int(now) % 60)})
+    return None
+
+
+# Detail pages render in the browser from /api/... calls, so without this check an unknown name got
+# a 200 and an empty page (soft 404). Each query mirrors the lookup its page's API uses, so a page
+# 404s exactly when its data call would. scripts/site_consistency.py checks both directions.
+PAGE_LOOKUPS = {
+    'reactor': "SELECT 1 FROM reactors WHERE id = ? LIMIT 1",
+    'plant': "SELECT 1 FROM reactors WHERE plant_name = ? LIMIT 1",
+    'country': "SELECT 1 FROM reactors r JOIN countries c ON r.country_id = c.id WHERE LOWER(c.name) = LOWER(?) LIMIT 1",
+    'owner': "SELECT 1 FROM reactors WHERE owner COLLATE NOCASE = ? LIMIT 1",
+    'technology': "SELECT 1 FROM technologies WHERE UPPER(code) = UPPER(?) LIMIT 1",
+    'status': "SELECT 1 FROM reactors WHERE status = ? LIMIT 1",
+    'supplier': "SELECT 1 FROM suppliers WHERE LOWER(name) = LOWER(?) LIMIT 1",
+    'model': ("SELECT 1 FROM models WHERE LOWER(name) = LOWER(?1) "
+              "UNION ALL SELECT 1 FROM reactors WHERE LOWER(design_series) = LOWER(?1) LIMIT 1"),
+    'lineage': "SELECT 1 FROM design_lineages WHERE slug = ? LIMIT 1",
+    'planned': "SELECT 1 FROM planned_reactors WHERE project_name = ? LIMIT 1",
+}
+
+def require_found(kind, value):
+    """Branded 404 (errorhandler above) when a detail page's subject does not exist."""
+    try:
+        found = query_db(PAGE_LOOKUPS[kind], (value,))
+    except OverflowError:          # an id too big for SQLite cannot exist
+        found = None
+    if not found:
+        explained = explain_missing(kind, value)
+        abort(explained if explained is not None else 404)
+
+
+def explain_missing(kind, value):
+    """A 404 that says why there is no page, for subjects the site itself links to: countries and
+    designs that appear only in planned projects, and lineage series with no reactors.
+    Wording is factual and neutral: REG takes no position on whether nuclear power is good or bad.
+    Returns a 404 response, or None for the plain branded 404."""
+    from urllib.parse import quote
+    def page(heading, message, related):
+        return app.make_response((render_template('error.html', code=404, eyebrow='No dedicated page',
+                                                  heading=heading, message=message, related=related), 404))
+    def planned_links(rows):
+        return [{'url': '/planned/' + quote(r['project_name'], safe=''), 'label': r['project_name'],
+                 'note': f"{r['units']} unit{'s' if r['units'] != 1 else ''} "
+                         + ('listed, construction cancelled' if r['cancelled'] else 'planned')} for r in rows]
+    if kind == 'country':
+        rows = query_db("""SELECT p.project_name, COUNT(*) AS units, MIN(c.name) AS country,
+                                  MAX(CAST(p.expected_online AS TEXT) = 'Cancelled') AS cancelled
+                           FROM planned_reactors p JOIN countries c ON p.country_id = c.id
+                           WHERE LOWER(c.name) = LOWER(?) GROUP BY p.project_name ORDER BY p.project_name""", (value,))
+        if rows:
+            name = rows[0]['country']
+            return page(f"Nuclear power in {name}",
+                        f"This database has no reactors in {name}: none operating, under construction or shut down, "
+                        f"so there is no country page. It does track {len(rows)} planned "
+                        f"project{'s' if len(rows) != 1 else ''} there.", planned_links(rows))
+    if kind == 'model':
+        rows = query_db("""SELECT project_name, COUNT(*) AS units,
+                                  MAX(CAST(expected_online AS TEXT) = 'Cancelled') AS cancelled FROM planned_reactors
+                           WHERE LOWER(model) = LOWER(?) GROUP BY project_name ORDER BY project_name""", (value,))
+        if rows:
+            return page(f"Planned design: {value}",
+                        f"This database has no design page under the name \u201c{value}\u201d. Planned projects "
+                        f"name their design as announced, which can differ from the model names of built "
+                        f"reactors. These planned projects list it.",
+                        planned_links(rows))
+        rows = query_db("""SELECT d.design_series, l.slug, l.name FROM design_series_info d
+                           LEFT JOIN design_lineages l ON d.lineage_id = l.id
+                           WHERE LOWER(d.design_series) = LOWER(?)""", (value,))
+        if rows:
+            r = rows[0]
+            related = ([{'url': '/lineage/' + quote(r['slug'], safe=''), 'label': f"{r['name']} design lineage",
+                         'note': 'where this series appears'}] if r['slug'] else [])
+            return page(f"{r['design_series']} design series",
+                        f"No reactor of the {r['design_series']} series is in this database, "
+                        f"so there is no design page for it.", related)
+    return None
 
 
 def lineage_counts():
@@ -368,11 +506,31 @@ def embed_map():
 
 SUBMISSIONS_DB_PATH = Path(os.environ.get('SUBMISSIONS_DB_PATH', BASE_DIR / 'submissions.db'))
 CONTRIBUTIONS_PATH = BASE_DIR / 'data' / 'contributions.json'
-_SUBMIT_LOG = {}   # ip -> recent submit timestamps (per-process rate limit)
+SUBMIT_LIMIT, SUBMIT_WINDOW_S = 10, 3600   # per IP per machine; held in submissions.db so every
+                                           # gunicorn worker on the machine shares one count
+
+# Alert on new submissions. Off unless SUBMISSION_ALERT is set. 'log' writes one line per new
+# submission to stderr, which Fly keeps in its logs (`flyctl logs | findstr submission-alert`).
+# No email or name goes in the line. Other channels (email, webhook) can slot in here later.
+SUBMISSION_ALERT = os.environ.get('SUBMISSION_ALERT', '').strip().lower()
+
+def alert_new_submission(sub_id, page_url):
+    if SUBMISSION_ALERT == 'log':
+        print(f"[submission-alert] new correction {os.environ.get('FLY_MACHINE_ID', 'local')}:{sub_id} "
+              f"page={page_url or '-'}", file=sys.stderr, flush=True)
+
+def is_local_path(url):
+    """True for a same-site path like /reactor/12. Rejects javascript:, off-site URLs, and the
+    '//host', backslash and whitespace/control-character tricks browsers read as off-site."""
+    return (isinstance(url, str) and url[:1] == '/' and url[1:2] != '/'
+            and not any(ch == '\\' or ord(ch) <= 32 or ord(ch) == 127 for ch in url))
+
+app.add_template_test(is_local_path, 'local_path')
 
 def submissions_db():
     conn = sqlite3.connect(SUBMISSIONS_DB_PATH)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA secure_delete = ON")     # deleted/overwritten bytes are zeroed, not left in free pages
     conn.execute("""
         CREATE TABLE IF NOT EXISTS submissions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -387,32 +545,58 @@ def submissions_db():
             public_summary TEXT,            -- reviewer-written line for /contributions
             resolved_at TEXT
         )""")
+    conn.execute("CREATE TABLE IF NOT EXISTS submit_log (ip TEXT NOT NULL, ts REAL NOT NULL)")
+    conn.execute("CREATE INDEX IF NOT EXISTS submit_log_ip_ts ON submit_log (ip, ts)")
     return conn
+
+def submit_allowed(conn, ip, now):
+    """Count this IP's submissions in the window, across all workers; prune expired rows.
+    BEGIN IMMEDIATE takes the write lock first, so two workers cannot both pass the check."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute("DELETE FROM submit_log WHERE ts < ?", (now - SUBMIT_WINDOW_S,))
+        n = conn.execute("SELECT COUNT(*) FROM submit_log WHERE ip = ?", (ip,)).fetchone()[0]
+        if n >= SUBMIT_LIMIT:
+            conn.commit()
+            return False
+        conn.execute("INSERT INTO submit_log (ip, ts) VALUES (?, ?)", (ip, now))
+        conn.commit()
+        return True
+    except Exception:
+        conn.rollback()
+        raise
 
 @app.route('/api/corrections', methods=['POST'])
 def submit_correction():
     import time
     data = request.get_json(silent=True) or request.form
+    if not isinstance(data, dict):                # e.g. a JSON string or list
+        return jsonify({'ok': False, 'error': 'Expected a form or a JSON object.'}), 400
     if data.get('website'):                       # honeypot: bots fill every field
         return jsonify({'ok': True})
     what = (data.get('what') or '').strip()
     if not what:
         return jsonify({'ok': False, 'error': 'Please describe what should change.'}), 400
-    ip = request.headers.get('Fly-Client-IP') or request.remote_addr or '?'
-    now = time.time()
-    recent = [t for t in _SUBMIT_LOG.get(ip, []) if now - t < 3600]
-    if len(recent) >= 10:
-        return jsonify({'ok': False, 'error': 'Too many submissions — please try again later.'}), 429
-    _SUBMIT_LOG[ip] = recent + [now]
-    clip = lambda k, n: (data.get(k) or '').strip()[:n]
     conn = submissions_db()
-    conn.execute("""INSERT INTO submissions (page_url, page_title, what, proposed, source, name, email, credit_ok)
+    try:
+        return _store_submission(conn, data, what, client_key(), time.time())
+    finally:
+        conn.close()
+
+def _store_submission(conn, data, what, ip, now):
+    if not submit_allowed(conn, ip, now):
+        return jsonify({'ok': False, 'error': 'Too many submissions — please try again later.'}), 429
+    clip = lambda k, n: (data.get(k) or '').strip()[:n]
+    page_url = clip('page_url', 500)
+    if not is_local_path(page_url):     # the form sends location.pathname; anything else is dropped
+        page_url = ''
+    cur = conn.execute("""INSERT INTO submissions (page_url, page_title, what, proposed, source, name, email, credit_ok)
                     VALUES (?,?,?,?,?,?,?,?)""",
-                 (clip('page_url', 500), clip('page_title', 300), what[:4000], clip('proposed', 2000),
+                 (page_url, clip('page_title', 300), what[:4000], clip('proposed', 2000),
                   clip('source', 2000), clip('name', 200), clip('email', 200),
                   1 if str(data.get('credit_ok')).lower() in ('1', 'true', 'on') else 0))
     conn.commit()
-    conn.close()
+    alert_new_submission(cur.lastrowid, page_url)
     return jsonify({'ok': True})
 
 def load_contributions():
@@ -439,8 +623,11 @@ def admin_authorized():
 def admin_list_submissions():
     if not admin_authorized():
         return jsonify({'error': 'Not found', 'code': 404}), 404
+    import time
     where = '' if request.args.get('status') == 'all' else "WHERE status = 'new'"
     conn = submissions_db()
+    conn.execute("DELETE FROM submit_log WHERE ts < ?", (time.time() - SUBMIT_WINDOW_S,))
+    conn.commit()
     rows = [dict(r) for r in conn.execute(f"SELECT * FROM submissions {where} ORDER BY id")]
     conn.close()
     return jsonify({'machine': os.environ.get('FLY_MACHINE_ID', 'local'), 'submissions': rows})
@@ -460,6 +647,26 @@ def admin_resolve_submission(sub_id):
     conn.commit()
     conn.close()
     return jsonify({'machine': os.environ.get('FLY_MACHINE_ID', 'local'), 'updated': n})
+
+@app.route('/admin/api/erase', methods=['POST'])
+def admin_erase_submitter():
+    """Clear the email column (and with "name": true, the name column and credit) on every row
+    of this machine whose email matches. Limits: text the submitter typed into what/proposed/
+    source is not touched; data/contributions.json (public credit) is separate; Fly volume
+    snapshots and freed disk blocks can keep old copies until they expire or are overwritten."""
+    if not admin_authorized():
+        return jsonify({'error': 'Not found', 'code': 404}), 404
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    email = str(data.get('email') or '').strip()[:200]     # stored emails are clipped to 200
+    if '@' not in email:
+        return jsonify({'error': 'email required'}), 400
+    conn = submissions_db()
+    sets = "email = NULL" + (", name = NULL, credit_ok = 0" if data.get('name') is True else "")
+    n = conn.execute(f"UPDATE submissions SET {sets} WHERE LOWER(TRIM(email)) = LOWER(?)", (email,)).rowcount
+    conn.commit()
+    conn.close()
+    return jsonify({'machine': os.environ.get('FLY_MACHINE_ID', 'local'), 'erased': n})
 
 # =============================================================================
 # FLEET-OVER-TIME RULES (shared by every history chart and headline number)
@@ -987,7 +1194,10 @@ def list_reactors():
 @require_api_key('paid')
 def get_reactor(reactor_id):
     """Get detailed information for a single reactor."""
-    reactor = query_db("""
+    # decommissioning_company (data rule R2, migration 043): today's licensee of a shut-down unit,
+    # usually a decommissioning company; owner/operator stay the operating-era companies.
+    decom = reactor_column_sql('decommissioning_company')
+    reactor = query_db(f"""
         SELECT r.id, r.plant_name, r.unit_number, c.name as country,
                t.code as technology, t.name as technology_name,
                r.thermal_capacity_mw, r.gross_capacity_mw, r.net_capacity_mw,
@@ -996,7 +1206,7 @@ def get_reactor(reactor_id):
                r.latitude, r.longitude,
                r.design_series, r.containment_type,
                m.name as model, s.name as supplier,
-               r.owner, r.operator,
+               r.owner, r.operator, {decom} as decommissioning_company,
                r.construction_start, r.first_criticality, r.grid_connection,
                r.expected_operation, r.expected_status, r.expected_source,
                dl.slug as lineage_slug, dl.name as lineage_name
@@ -1101,11 +1311,13 @@ def get_reactor(reactor_id):
 @app.route('/reactor/<int:reactor_id>')
 def reactor_detail_page(reactor_id):
     """Serve the reactor detail page."""
+    require_found('reactor', reactor_id)
     return render_template('reactor_detail.html', reactor_id=reactor_id)
 
 @app.route('/plant/<plant_name>')
 def plant_detail_page(plant_name):
     """Serve the plant detail page."""
+    require_found('plant', plant_name)
     return render_template('plant_detail.html', plant_name=plant_name)
 
 @app.route('/api/plants/<plant_name>')
@@ -1213,6 +1425,7 @@ def plant_detail(plant_name):
 @app.route('/model/<path:model_name>')
 def model_detail_page(model_name):
     """Serve the model detail page."""
+    require_found('model', model_name)
     return render_template('model_detail.html', model_name=model_name)
 
 @app.route('/api/models/<path:model_name>/detail')
@@ -1419,11 +1632,13 @@ def model_detail(model_name):
 @app.route('/country/<country>')
 def country_detail_page(country):
     """Serve the country detail page."""
+    require_found('country', country)
     return render_template('country_detail.html', country_name=country)
 
 @app.route('/technology/<tech_code>')
 def technology_detail_page(tech_code):
     """Serve the technology detail page."""
+    require_found('technology', tech_code)
     return render_template('technology_detail.html', tech_code=tech_code)
 
 @app.route('/api/technologies/<tech_code>/detail')
@@ -1511,6 +1726,7 @@ def technology_detail(tech_code):
 @app.route('/owner/<path:owner_name>')
 def owner_detail_page(owner_name):
     """Serve the owner detail page."""
+    require_found('owner', owner_name)
     return render_template('owner_detail.html', owner_name=owner_name)
 
 @app.route('/api/owners/<path:owner_name>/detail')
@@ -1608,6 +1824,7 @@ def owner_detail(owner_name):
 @app.route('/status/<status>')
 def status_detail_page(status):
     """Serve the status detail page."""
+    require_found('status', status)
     return render_template('status_detail.html', status_name=status)
 
 @app.route('/api/statuses/<status>/detail')
@@ -1692,6 +1909,7 @@ def status_detail(status):
 @app.route('/supplier/<supplier_name>')
 def supplier_detail_page(supplier_name):
     """Serve the supplier detail page."""
+    require_found('supplier', supplier_name)
     return render_template('supplier_detail.html', supplier_name=supplier_name)
 
 @app.route('/api/suppliers/<supplier_name>/detail')
@@ -1874,6 +2092,7 @@ def planned_reactors():
 @app.route('/planned/<project_name>')
 def planned_detail_page(project_name):
     """Serve the planned plant detail page."""
+    require_found('planned', project_name)
     return render_template('planned_detail.html', project_name=project_name)
 
 @app.route('/api/planned/<project_name>')
@@ -2367,6 +2586,7 @@ def lineages_page():
 @app.route('/lineage/<slug>')
 def lineage_detail_page(slug):
     """Serve the lineage detail page."""
+    require_found('lineage', slug)
     return render_template('lineage_detail.html', lineage_slug=slug)
 
 @app.route('/api/lineages')
