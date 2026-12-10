@@ -30,17 +30,15 @@ python audit/residual_2026-11/score.py [--owner | --census NAME] <journal.jsonl>
 python audit/residual_2026-11/build_040.py    # rebuild draft migration 040 + test it on a DB copy
 python audit/residual_2026-11/build_page.py   # rebuild review/2026-11-13-residual-error-rate.html
 
-# Deploy only what is committed
-git worktree add ../ndb-deploy HEAD
-~/.fly/bin/flyctl.exe.old deploy ../ndb-deploy --remote-only
-git worktree remove ../ndb-deploy
+# Deploy (GitHub Actions deploys committed main; any machine)
 git push origin main
+gh workflow run deploy.yml && gh run watch
 ```
 
 ## Known Weirdness
 
 - `fly ssh` does not work from Git Bash — use PowerShell or cmd.
-- Deploy route: Windows Smart App Control blocks both `flyctl.exe` and (since 2026-12-06) `flyctl.exe.old`; `fly.exe` is a 0-byte link. Deploys now run from Griffin's MacBook (CLAUDE.md "Git / Deployment").
+- Deploy route: Windows Smart App Control blocks both `flyctl.exe` and (since 2026-12-06) `flyctl.exe.old`; `fly.exe` is a 0-byte link. Since 2026-12-10 deploys run on GitHub Actions ("Deploy to Fly", manual trigger; CLAUDE.md "Git / Deployment", HANDOVER.md).
 - The repo is public. `review/`, `audit/` and `docs/` stay local (git-excluded).
 - PRIS blocks Python `requests` via TLS fingerprinting — data scripts use `curl` subprocess.
 - Ghost process can linger on port 5001 after restarts — use 5002 or `taskkill`.

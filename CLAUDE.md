@@ -39,11 +39,8 @@ Dependencies: `flask`, `gunicorn` (see `requirements.txt`). Uses Python 3.8+ wit
 - Fly.io uses a persistent volume mounted at `/data` for the SQLite database.
 - The `fly` CLI is at `~/.fly/bin/fly.exe`. Note: `fly ssh` does not work from Git Bash on Windows — use PowerShell or cmd if SSH is ever needed.
 
-```bash
-git push origin main
-~/.fly/bin/flyctl.exe deploy --remote-only   # NOT fly.exe: that symlink is 0 bytes and Windows blocks it
-```
-- **Smart App Control blocks BOTH flyctl builds since 2026-12-06 10:34** (Code Integrity events 3033/3077 for `flyctl.exe.old`; `flyctl.exe` since Oct 15). Do not work around it. **Current route: Griffin deploys from his MacBook Pro** (Intel; `~/.fly/bin/flyctl` from fly.io/install.sh, since Homebrew dropped Intel Macs; Fly login = his personal Gmail) from a fresh `git clone --depth 1` of main, until a GitHub Actions deploy exists (PLAN.md Next). The desktop cannot SSH into the Mac (no key). Until Dec 6 the March build ran: `~/.fly/bin/flyctl.exe.old deploy ../ndb-deploy --remote-only` (pass the worktree path; don't cd the session into it).
+- **Deploy route (2026-12-10): GitHub Actions.** Push to main, then GitHub > Actions > "Deploy to Fly" > Run workflow (`gh workflow run deploy.yml`; `.github/workflows/deploy.yml`). It runs the tests and `site_consistency.py` (0 FAIL required), reports `validate_db.py`, deploys committed main with the `FLY_API_TOKEN` repo secret, then checks `/api/stats`. Works from any machine; no flyctl needed. Setup on a new machine and the one-editor-at-a-time DB rule: `HANDOVER.md`.
+- History, before Actions: **Smart App Control blocks BOTH flyctl builds since 2026-12-06 10:34** (Code Integrity events 3033/3077 for `flyctl.exe.old`; `flyctl.exe` since Oct 15). Do not work around it. **Current route: Griffin deploys from his MacBook Pro** (Intel; `~/.fly/bin/flyctl` from fly.io/install.sh, since Homebrew dropped Intel Macs; Fly login = his personal Gmail) from a fresh `git clone --depth 1` of main, until a GitHub Actions deploy exists (PLAN.md Next). The desktop cannot SSH into the Mac (no key). Until Dec 6 the March build ran: `~/.fly/bin/flyctl.exe.old deploy ../ndb-deploy --remote-only` (pass the worktree path; don't cd the session into it).
 - **Deploy what's committed, not the working tree**: the Docker build copies files from disk, so uncommitted prototypes ship too. To deploy only HEAD: `git worktree add ../ndb-deploy HEAD`, deploy from there, then `git worktree remove`.
 - **Line endings**: `start.sh` must be LF. `.gitattributes` forces `*.sh eol=lf`; a CRLF `start.sh` crash-loops every machine ("./start.sh: No such file or directory", outage 2026-10-14). After any deploy, check `https://nuclear-database.fly.dev/api/stats`.
 

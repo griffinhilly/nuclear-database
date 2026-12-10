@@ -1,0 +1,52 @@
+# Deploy the site to Fly.io. Runs only when someone starts it:
+#   GitHub > Actions > "Deploy to Fly" > Run workflow   (or: gh workflow run deploy.yml)
+# It deploys what is committed on main, never anyone's working tree.
+# Needs the repo secret FLY_API_TOKEN (a Fly deploy token for the nuclear-database app).
+name: Deploy to Fly
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_checks:
+        description: "Skip the pre-deploy checks (emergency only)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: ${{ !inputs.skip_checks }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"   # same as the Dockerfile
+      - run: pip install -r requirements.txt pytest
+      - name: Tests
+        run: python -m pytest tests -q
+      - name: Consistency gate (must show 0 FAIL)
+        run: python scripts/site_consistency.py
+      - name: Data validator (report only; it already reports known warnings on the live data)
+        run: python scripts/validate_db.py || echo "::warning::validate_db.py reported issues; read this step's log"
+
+  deploy:
+    needs: checks
+    if: ${{ always() && (needs.checks.result == 'success' || needs.checks.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Deploy
+        run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - name: Live check
+        run: |
+          sleep 20
+          curl -fsS https://nuclear-database.fly.dev/api/stats

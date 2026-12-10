@@ -38,7 +38,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "templates"
-CHROME = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
+def _find_chrome():
+    """Chrome on Windows, macOS or Linux (GitHub Actions); CHROME_PATH overrides."""
+    for c in (os.environ.get("CHROME_PATH"),
+              r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+              shutil.which("google-chrome"), shutil.which("google-chrome-stable"), shutil.which("chromium")):
+        if c and Path(c).exists():
+            return Path(c)
+    return Path("chrome")  # not found: the browser check reports it skipped
+
+
+CHROME = _find_chrome()
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 # Which surfaces read which table.columns. "*" = any column of the table. Keep in step with app.py;
@@ -717,7 +728,8 @@ def check_browser(R, db_path, q, reactor_ids, port):
                 return path, e.code, ""
             prof = tempfile.mkdtemp(prefix="ndb-chrome-")
             try:
-                out = subprocess.run([str(CHROME), "--headless=new", "--disable-gpu", "--no-first-run",
+                sandbox = ["--no-sandbox"] if os.environ.get("CI") else []  # Ubuntu runners block Chrome's sandbox
+                out = subprocess.run([str(CHROME), "--headless=new", "--disable-gpu", "--no-first-run", *sandbox,
                                       f"--user-data-dir={prof}", "--virtual-time-budget=15000", "--dump-dom",
                                       base + path], capture_output=True, timeout=120)
                 return path, status, out.stdout.decode("utf-8", "replace")
