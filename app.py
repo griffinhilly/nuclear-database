@@ -525,8 +525,9 @@ def last_updated_day():
     return last_updated_label()
 
 
-def fleet_by_year(year):
-    """{country: [FLEET_FIELDS...]} plus '_world', for the end of `year` (today for this year)."""
+def fleet_by_year(year, plant=None):
+    """{country: [FLEET_FIELDS...]} plus '_world', for the end of `year` (today for this year).
+    With `plant`, only that plant's reactors, under the key '_plant'."""
     p = year_params(year)
     run, cap = OPERATING_IN_YEAR_SQL, CAPACITY_AT_YEAR_END_SQL
     bands = ', '.join(f"SUM(CASE WHEN {run} AND {AGE_AT_YEAR_END_SQL} >= {lo}"
@@ -548,7 +549,12 @@ def fleet_by_year(year):
         FROM reactors r JOIN countries c ON c.id = r.country_id
     """
     out = {}
-    for key, group in (("c.name", " GROUP BY c.name"), ("'_world'", "")):
+    groups = (("c.name", " GROUP BY c.name"), ("'_world'", ""))
+    if plant is not None:
+        sql += " WHERE r.plant_name = :plant"
+        p['plant'] = plant
+        groups = (("'_plant'", ""),)
+    for key, group in groups:
         conn = get_db()
         rows = conn.execute(sql.format(key=key) + group, p).fetchall()
         conn.close()
@@ -1545,7 +1551,10 @@ def reactor_detail_page(reactor_id):
 def plant_detail_page(plant_name):
     """Serve the plant detail page."""
     require_found('plant', plant_name)
-    return render_template('plant_detail.html', plant_name=plant_name)
+    row = query_db("""SELECT c.name FROM reactors r JOIN countries c ON c.id = r.country_id
+                      WHERE r.plant_name = ? LIMIT 1""", (plant_name,))
+    return render_template('plant_detail.html', plant_name=plant_name,
+                           country_name=row[0]['name'] if row else '', updated=last_updated_day())
 
 @app.route('/api/plants/<plant_name>')
 @require_api_key('free')
@@ -1559,7 +1568,8 @@ def plant_detail(plant_name):
                r.status, r.commercial_operation, r.permanent_shutdown,
                ROUND((CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END), 2) as age_years,
                r.latitude, r.longitude, r.owner, r.operator,
-               m.name as model, s.name as supplier
+               m.name as model, s.name as supplier, r.design_series, r.construction_start,
+               r.grid_connection, r.suspended_since
         FROM reactors r
         LEFT JOIN countries c ON r.country_id = c.id
         LEFT JOIN technologies t ON r.technology_id = t.id
@@ -1624,7 +1634,20 @@ def plant_detail(plant_name):
         ORDER BY r.unit_number, cc.effective_date
     """, reactor_ids)
 
+    # Year-by-year fleet series and capacity factor, with the same rules as the front page
+    series = {}
+    for y in range(1954, datetime.now().year + 1):
+        v = fleet_by_year(y, plant=plant_name).get('_plant')
+        if v:
+            series[y] = v
+    cf_by_year = {r['year']: r['cf'] for r in query_db(f"""
+        SELECT g.year, ROUND({CAPACITY_FACTOR_WEIGHTED_SQL}, 1) AS cf
+        FROM generation_annual g JOIN reactors r ON r.id = g.reactor_id
+        WHERE r.plant_name = ? AND g.electricity_gwh IS NOT NULL GROUP BY g.year""", (plant_name,))
+        if r['cf'] is not None}
+
     return jsonify({
+        'fields': FLEET_FIELDS, 'series': series, 'cf_by_year': cf_by_year,
         'plant': {
             'name': plant_name,
             'country': reactors[0]['country'],

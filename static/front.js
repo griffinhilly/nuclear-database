@@ -38,6 +38,7 @@ Promise.all([fetch('/api/front').then(r=>r.json()),fetch(FRONT.topo).then(r=>r.j
  features=topojson.feature(topo,topo.objects.countries).features.filter(f=>f.properties.name!=='Antarctica');
  features.forEach(f=>byName.set(f.properties.name,f));
  if(FRONT.page==='country'){countryPage(FRONT.country);return}
+ if(FRONT.page==='plant'){plantPage(FRONT.plant);return}
  $('loading').remove();setup();
 });
 
@@ -358,7 +359,7 @@ function countryPage(c){
  const cols=[['Reactor',x=>x.r.name],['Status',x=>ord[x.s]],['Type',x=>x.r.tech||''],['Design series',x=>x.r.series||''],['MW gross',x=>x.r.mw||0],['Construction start',x=>x.r.cs||''],['Grid connection',x=>x.r.grid||''],['Closed',x=>x.r.s==='X'?x.r.shut||'':''],['Build years',x=>x.r.cs&&x.r.grid?dec(x.r.grid)-dec(x.r.cs):-1]];
  let sk=1,sd=1;
  const draw=()=>{const f=cols[sk][1];rows.sort((a,b)=>{const A=f(a),B=f(b);return (A<B?-1:A>B?1:a.r.name.localeCompare(b.r.name))*sd});
-  $('cp-table').innerHTML=`<thead><tr>${cols.map((c_,i)=>`<th${i>=4?' class="n"':''}><button data-i="${i}" aria-sort="${i===sk?(sd>0?'ascending':'descending'):'none'}">${c_[0]}${i===sk?(sd>0?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(({r,s})=>`<tr><td><a href="/reactor/${r.id}">${esc(r.name)}</a></td><td><i class="sw" style="${sw[s]}"></i>${lab[s]}</td><td>${esc(r.tech||'–')}</td><td>${r.series?`<a href="/model/${encodeURIComponent(r.series)}">${esc(r.series)}</a>`:'–'}</td><td class="n">${r.mw?fmt(Math.round(r.mw)):'–'}</td><td class="n">${r.cs||'–'}</td><td class="n">${r.grid||'–'}</td><td class="n">${r.s==='X'&&r.shut?r.shut:'–'}</td><td class="n">${r.cs&&r.grid?(dec(r.grid)-dec(r.cs)).toFixed(1):'–'}</td></tr>`).join('')}</tbody>`;
+  $('cp-table').innerHTML=`<thead><tr>${cols.map((c_,i)=>`<th${i>=4?' class="n"':''}><button data-i="${i}" aria-sort="${i===sk?(sd>0?'ascending':'descending'):'none'}">${c_[0]}${i===sk?(sd>0?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(({r,s})=>`<tr><td><a href="/plant/${encodeURIComponent(r.plant)}">${esc(r.plant)}</a> <a class="u" href="/reactor/${r.id}" title="Reactor page">${esc(r.unit)}</a></td><td><i class="sw" style="${sw[s]}"></i>${lab[s]}</td><td>${esc(r.tech||'–')}</td><td>${r.series?`<a href="/model/${encodeURIComponent(r.series)}">${esc(r.series)}</a>`:'–'}</td><td class="n">${r.mw?fmt(Math.round(r.mw)):'–'}</td><td class="n">${r.cs||'–'}</td><td class="n">${r.grid||'–'}</td><td class="n">${r.s==='X'&&r.shut?r.shut:'–'}</td><td class="n">${r.cs&&r.grid?(dec(r.grid)-dec(r.cs)).toFixed(1):'–'}</td></tr>`).join('')}</tbody>`;
   $('cp-table').querySelectorAll('th button').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.i;if(i===sk)sd=-sd;else{sk=i;sd=1}draw()})};
  draw();$('cp-count').textContent=`${rows.length} reactor${rows.length===1?'':'s'}`;
 }
@@ -374,5 +375,56 @@ function countryMap(c){const el=$('cp-map');if(!el)return;const f=byName.get(ALI
   const fill=k==='run'?C.run:k==='susp'?'#C5D7E7':'none',stroke=k==='build'?C.build:k==='closed'?'#C5D7E7':'#1E2C5B';
   return `<a href="/plant/${encodeURIComponent(p.name)}"><circle cx="${x}" cy="${y_}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${k==='build'?2:1}"><title>${esc(p.name)}: ${summary(s)}</title></circle></a>`}).join('')}
  ${pts.length<=12?pts.map(p=>{const [x,y_]=pr([p.lon,p.lat]);return `<text x="${x+10}" y="${y_+4}" fill="#F4F4F4" font-size="12">${esc(p.name)}</text>`}).join(''):''}</svg>`}
+
+
+/* ---------- full plant page ---------- */
+function plantPage(name){fetch('/api/plants/'+encodeURIComponent(name)).then(r=>r.json()).then(P=>{
+ const y=NOW,F=P.fields,yrs=[];for(let yy=1954;yy<=y;yy++){const a=P.series[yy];if(!a)continue;const v={y:yy};F.forEach((k,i)=>v[k]=a[i]);['run','build','susp','closed'].forEach(k=>v[k+'mw']=(v[k+'_gw']||0)*1000);v.bands=[v.a0,v.a10,v.a20,v.a30,v.a40,v.a50];yrs.push(v)}
+ const v=yrs.find(x=>x.y===y)||{run:0,build:0,susp:0,closed:0,runmw:0,buildmw:0,suspmw:0,closedmw:0};
+ const U=P.reactors,gen=P.generation_history||[],cfY=P.cf_by_year||{},lastGen=gen.length?gen[gen.length-1]:null;
+ const cfYears=Object.keys(cfY).map(Number).sort((a,b)=>a-b),cfLast=cfYears.length?cfYears.at(-1):null;
+ const rows=[['run','Running',`background:${C.run}`],['build','Being built',`border:2px solid ${C.build}`],['susp','Suspended','background:#C5D7E7;border:1px solid #8E9AB0'],['closed','Closed','border:1px solid #9A9BA2']].filter(([k])=>v[k]||(k!=='susp'&&k!=='build'));
+ const one=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+ let h=`<div class="facts"><table class="ftab"><thead><tr><th>Today</th><th>Units</th><th>MW</th></tr></thead><tbody>${rows.map(([k,l,sw])=>`<tr><td class="k"><i style="${sw}"></i>${l}</td><td class="n">${v[k]}</td><td class="n">${v[k+'mw']?fmt(Math.round(v[k+'mw'])):0}</td></tr>`).join('')}</tbody></table></div><ul class="flist">`;
+ const li=(id,l,sub,val,u)=>`<li><button data-m="${id}"><span class="l">${l}<small>${sub}</small></span><span class="v">${val}<small>${u}</small></span><span class="ch">›</span></button></li>`;
+ if(cfLast)h+=li('cf','Capacity factor',`Capacity-weighted, ${cfLast}`,f1(cfY[cfLast]),'%');
+ if(lastGen)h+=li('gen','Annual generation',String(lastGen.year),f1(lastGen.total_gwh/1000),'TWh');
+ if(P.plant_stats&&P.plant_stats.total_generation_twh)h+=li('gen','Lifetime generation',`${P.plant_stats.first_year}–${P.plant_stats.last_year}`,f1(P.plant_stats.total_generation_twh),'TWh');
+ if(v.age!=null&&v.run)h+=li('age','Average age',`Capacity-weighted, ${one(v.run,'running unit')}`,v.age.toFixed(1),'yrs');
+ const uniq=k=>[...new Set(U.map(u=>u[k]).filter(Boolean))];
+ const txt=(l,vals)=>vals.length?`<li class="static"><button tabindex="-1"><span class="l">${l}</span><span class="v" style="font-family:var(--ft);font-size:14px;text-align:right">${vals.map(esc).join('<br>')}</span><span></span></button></li>`:'';
+ h+=txt('Owner',uniq('owner'))+txt('Operator',uniq('operator'))+txt('Type',uniq('technology'))+'</ul>';
+ $('cp-facts').innerHTML=h;
+ $('cp-facts').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=$('ch-'+b.dataset.m);if(el){el.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1400)}});
+ // charts
+ CHARTS={};const cards=[],card=(id,title,big,unit,cap,chart)=>cards.push(`<section class="cp-card" id="ch-${id}"><span class="cap">${title}</span><div class="big">${big}<small>${unit}</small></div><span class="sub">${cap}</span>${chart}</section>`);
+ const first=yrs.findIndex(x=>x.run||x.build||x.susp||x.closed),ys=yrs.slice(Math.max(0,first));
+ card('run','Units running',v.run,'',`Today · ${fmt(Math.round(v.runmw||0))} MW`,tchart('c_run',ys.map(x=>[x.y,x.run]),{unit:'reactors'}));
+ card('run_gw','Capacity running',v.runmw>=1000?gw(v.runmw):fmt(Math.round(v.runmw||0)),v.runmw>=1000?'GW':'MW','Today, gross',tchart('c_rungw',ys.map(x=>[x.y,x.run_gw]),{unit:'GW',dec1:true}));
+ if(gen.length)card('gen','Annual generation',f1(lastGen.total_gwh/1000),'TWh',String(lastGen.year),tchart('c_gen',gen.map(g=>[g.year,g.total_gwh/1000]),{unit:'TWh',dec1:true}));
+ if(cfLast)card('cf','Capacity factor',f1(cfY[cfLast]),'%',`${cfLast}, capacity-weighted`,tchart('c_cf',cfYears.map(k=>[k,cfY[k]]),{unit:'%',dec1:true}));
+ if(v.age!=null&&v.run)card('age','Average age',v.age.toFixed(1),'yrs','Today, capacity-weighted',tchart('c_age',ys.filter(x=>x.age!=null&&x.run).map(x=>[x.y,x.age]),{unit:'years',dec1:true}));
+ $('cp-charts').innerHTML=cards.join('');bindCharts();
+ // latest
+ const evs=EV.filter(e=>e.plant===name);
+ $('cp-latest').innerHTML=evs.length?`<h2 class="cap">Latest here</h2><ul class="feed">${evs.map(e=>`<li><a href="/reactor/${e.id}"><span class="d">${day(e.date)}</span><i style="background:${KCOL[e.kind]}"></i><span class="t">${esc((e.plant+' '+e.unit).trim())} ${KIND[e.kind]}</span></a></li>`).join('')}</ul>`:'';
+ // map: this plant highlighted, its neighbours faint
+ plantMap(name,P.plant.country);
+ // units table
+ const lab={run:'Running',build:'Being built',susp:'Suspended',closed:'Closed'},sw={run:`background:${C.run}`,build:`border:2px solid ${C.build}`,susp:'background:#C5D7E7;border:1px solid #8E9AB0',closed:'border:1px solid #9A9BA2'};
+ const RR=Object.fromEntries(R.map(r=>[r.id,r]));
+ const by=u=>{const r=RR[u.id];return r?st(r,y):null};
+ const yr=(a,b)=>a&&b?(dec(b)-dec(a)).toFixed(1):'–';
+ $('cp-table').innerHTML=`<thead><tr>${['Unit','Status','Type','Model','Design series','MW gross','MW net','Construction start','Grid connection','Commercial operation','Closed','Build years','Lifetime capacity factor','Lifetime TWh'].map((c_,i)=>`<th${i>=5?' class="n"':''}><button>${c_}</button></th>`).join('')}</tr></thead><tbody>${U.map(u=>{const s=by(u),L=u.lifetime_stats||{};return `<tr><td><a href="/reactor/${u.id}">${esc((u.plant_name+' '+(u.unit_number||'')).trim())}</a></td><td>${s?`<i class="sw" style="${sw[s]}"></i>${lab[s]}`:'–'}</td><td>${esc(u.technology||'–')}</td><td>${esc(u.model||'–')}</td><td>${u.design_series?`<a href="/model/${encodeURIComponent(u.design_series)}">${esc(u.design_series)}</a>`:'–'}</td><td class="n">${u.gross_capacity_mw?fmt(Math.round(u.gross_capacity_mw)):'–'}</td><td class="n">${u.net_capacity_mw?fmt(Math.round(u.net_capacity_mw)):'–'}</td><td class="n">${u.construction_start||'–'}</td><td class="n">${u.grid_connection||'–'}</td><td class="n">${u.commercial_operation||'–'}</td><td class="n">${u.permanent_shutdown||'–'}</td><td class="n">${yr(u.construction_start,u.grid_connection)}</td><td class="n">${L.avg_capacity_factor!=null?f1(L.avg_capacity_factor)+'%':'–'}</td><td class="n">${L.total_twh!=null?f1(L.total_twh):'–'}</td></tr>`}).join('')}</tbody>`;
+ $('cp-count').textContent=`${U.length} unit${U.length===1?'':'s'}`;
+})}
+function plantMap(name,c){const el=$('cp-map');if(!el)return;const W=el.clientWidth||640,H=el.clientHeight||440,f=byName.get(ALIAS[c]||c);
+ const me=PL.find(p=>p.name===name);if(!me){el.style.display='none';return}
+ const pr=d3.geoMercator().center([me.lon,me.lat]).scale(2600).translate([W/2,H/2]);const path=d3.geoPath(pr),r=d3.scaleSqrt([0,d3.max(PL,p=>p.mw)||1],[0,16]);
+ const near=PL.filter(p=>{const [x,y_]=pr([p.lon,p.lat]);return x>-20&&x<W+20&&y_>-20&&y_<H+20});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of ${esc(name)}"><rect width="${W}" height="${H}" fill="#1E2C5B"/>${features.map(g=>`<path d="${path(g)}" fill="${g===f?'#46579A':'#36457C'}" stroke="#4E5C91" stroke-width=".6"/>`).join('')}
+ ${near.map(p=>{const s=plantState(p,NOW),k=s.run?'run':s.build?'build':s.susp?'susp':'closed',[x,y_]=pr([p.lon,p.lat]),isMe=p===me,rad=Math.max(isMe?6:3,r(p.mw));
+  const fill=k==='run'?C.run:k==='susp'?'#C5D7E7':'none',stroke=isMe?'#fff':k==='build'?C.build:k==='closed'?'#C5D7E7':'#1E2C5B';
+  return `<a href="/plant/${encodeURIComponent(p.name)}"><circle cx="${x}" cy="${y_}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${isMe?2.5:1}" opacity="${isMe?1:.55}"><title>${esc(p.name)}: ${summary(s)}</title></circle></a>${isMe?`<text x="${x+rad+6}" y="${y_+4}" fill="#F4F4F4" font-size="13" font-weight="700">${esc(p.name)}</text>`:''}`}).join('')}</svg>`}
 
 }
