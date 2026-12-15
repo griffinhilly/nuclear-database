@@ -23,6 +23,11 @@ Flask web app serving a global nuclear reactor database with 749 reactors across
 - **Reader corrections**: "Suggest a correction" in `_reg_footer.html` → `POST /api/corrections` → `/data/submissions.db` on whichever Fly machine took the request (3 machines, one volume each). Review with `python scripts/review_submissions.py list|accept|decline` — it reads every machine through `/admin/api/submissions` (header `fly-force-instance-id`), authorized by the `ADMIN_TOKEN` Fly secret; the local copy of that credential lives in `~/.config/nuclear-database/admin_token`, never in the repo. Accepting writes a public line to `data/contributions.json`; commit + deploy publishes it on `/contributions`. The data change itself still goes through a migration.
 - **Pre-launch fixes (Nov 6; committed e762bd0 on 2026-12-06)**: `review_submissions.py erase EMAIL [--name]` (clears a submitter's email on every machine) and `check` (exit 3 = new submissions, 2 = a machine failed). Env switches: `SUBMISSION_ALERT=log` (log line per new correction; unset = off), `API_RATE_LIMIT_PER_MIN` (600; 0 = off). Subjects the site links to but has no page for get an explained 404 from `explain_missing()` in app.py. Any reader-facing wording takes no position on whether nuclear power is good or bad (REG-FACTS Positioning). Tests: `python -m pytest tests -q`.
 
+## Front page and country pages (2026-12-15, PR front-page-redesign)
+- `/` is the map front page (`templates/home.html`, `static/front.css`, `static/front.js`); the old dashboard and reactor table moved to `/explore` (`templates/index.html`; `/dashboard` redirects). `/country/<name>` uses the same style and script.
+- All their numbers come from one payload, `/api/front` (`front_payload()` in app.py), built with the shared rules: `OPERATING_IN_YEAR_SQL`, `UNDER_CONSTRUCTION_IN_YEAR_SQL`, `SUSPENDED_IN_YEAR_SQL`, `CLOSED_BY_YEAR_SQL`, `CAPACITY_AT_YEAR_END_SQL`, `AGE_AT_YEAR_END_SQL`, `CAPACITY_FACTOR_SQL`. `site_consistency.py` check_front() ties it to the stat cards.
+- Madi's rules (2026-12-15): capacity factor = net generation / (net capacity x hours in operation), capacity-weighted across reactors and years; average age is capacity-weighted; construction time = construction start to grid connection, pauses included. Reader-facing pages carry numbers, not descriptive paragraphs.
+
 ## Running
 
 ```bash

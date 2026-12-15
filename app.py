@@ -88,6 +88,35 @@ EFFECTIVE_CAPACITY = """
         r.gross_capacity_mw
     )"""
 
+# Capacity factor (Madi, 2026-12-15; replaces the gross, full-year, unweighted formula):
+#   CF = net generation / (net capacity in effect that year x hours in operation that year)
+#   - net capacity: latest capacity_changes net value by year end, else reference unit power (PRIS)
+#   - hours: from grid connection (first year) to permanent shutdown or suspension (last year), so a
+#     unit connected in November is not counted as idle for ten months
+#   - averages over several reactors or years are capacity-weighted: sum(generation) / sum(potential)
+# Generation in generation_annual is net (PRIS), so net capacity is the matching denominator.
+EFFECTIVE_NET_CAPACITY = """
+    COALESCE(
+        (SELECT cc.net_capacity_mw
+         FROM capacity_changes cc
+         WHERE cc.reactor_id = r.id
+           AND cc.effective_date <= (g.year || '-12-31')
+           AND cc.net_capacity_mw IS NOT NULL
+         ORDER BY cc.effective_date DESC
+         LIMIT 1),
+        r.reference_power_mw, r.net_capacity_mw
+    )"""
+HOURS_IN_OPERATION_SQL = """
+    ((JULIANDAY(MIN(g.year || '-12-31', COALESCE(r.permanent_shutdown, '9999-12-31'),
+                    COALESCE(r.suspended_since, '9999-12-31')))
+      - JULIANDAY(MAX(g.year || '-01-01', COALESCE(r.grid_connection, r.commercial_operation)))) + 1) * 24"""
+POTENTIAL_GWH_SQL = f"({EFFECTIVE_NET_CAPACITY} * {HOURS_IN_OPERATION_SQL} / 1000.0)"
+# NULL when the reactor was not in operation that year (or has no net capacity), so it is left out.
+IN_OPERATION_ROW_SQL = f"({HOURS_IN_OPERATION_SQL} > 0 AND {EFFECTIVE_NET_CAPACITY} > 0)"
+CAPACITY_FACTOR_SQL = f"(CASE WHEN {IN_OPERATION_ROW_SQL} THEN g.electricity_gwh / {POTENTIAL_GWH_SQL} * 100 END)"
+CAPACITY_FACTOR_WEIGHTED_SQL = (f"(SUM(CASE WHEN {IN_OPERATION_ROW_SQL} THEN g.electricity_gwh END) * 100.0 / "
+                                f"SUM(CASE WHEN {IN_OPERATION_ROW_SQL} THEN {POTENTIAL_GWH_SQL} END))")
+
 def get_entity_description(entity_type, entity_name):
     """Look up description from entity_descriptions table."""
     result = query_db(
@@ -239,7 +268,7 @@ def page_meta():
         pass
     fixed = {
         'home': (SITE_NAME, DEFAULT_DESCRIPTION),
-        'dashboard': (SITE_NAME, DEFAULT_DESCRIPTION),
+        'explore': ('Explore the data', "Every reactor in the Global Nuclear Database in one table, with the charts behind the front page."),
         'sources': ('Data sources and methods', "Where every figure in the Global Nuclear Database comes from, and how it is calculated."),
         'lineages_page': ('Reactor design lineages', "How the world's reactor designs descend from a few vendor families, with every series and reactor."),
         'containment_page': ('Containment types', "Reactor containment designs across the world fleet, with the reactors that use each."),
@@ -276,7 +305,7 @@ def sitemap_xml():
     from urllib.parse import quote
     from xml.sax.saxutils import escape
     base = site_url()
-    paths = ['/', '/sources', '/lineages', '/containment', '/contributions']
+    paths = ['/', '/explore', '/sources', '/lineages', '/containment', '/contributions']
     groups = [
         ('/reactor/', "SELECT id AS v FROM reactors ORDER BY id"),
         ('/plant/', "SELECT DISTINCT plant_name AS v FROM reactors WHERE plant_name IS NOT NULL ORDER BY 1"),
@@ -456,13 +485,185 @@ def lineage_counts():
 
 @app.route('/')
 def home():
-    """Redirect to dashboard."""
+    """Front page: map, fleet facts and what's new (data from /api/front)."""
+    return render_template('home.html', updated=last_updated_day(), year=datetime.now().year)
+
+@app.route('/explore')
+def explore():
+    """The full dashboard and reactor table for expert users."""
     return render_template('index.html', lineage=lineage_counts())
 
 @app.route('/dashboard')
 def dashboard():
-    """Serve the main dashboard."""
-    return render_template('index.html', lineage=lineage_counts())
+    """Old address of the dashboard."""
+    return redirect('/explore', code=301)
+
+
+# =============================================================================
+# FRONT PAGE AND COUNTRY FLEET DATA
+# =============================================================================
+# Everything the front page and country pages show comes from this one payload, built with
+# the shared fleet rules above, so the map, the fact sheets and the charts agree.
+# Construction-time and the map's per-reactor status use the reactor rows ('r'); the year-by-year
+# counts, capacity, age and capacity factor are computed here in SQL.
+
+GENERATION_ESTIMATE_TWH = {2026: 2850}   # REG's median estimate for 2026, as in "2026 in nuclear"
+FLEET_FIELDS = ['run', 'run_gw', 'build', 'build_gw', 'susp', 'susp_gw', 'closed', 'closed_gw', 'age',
+                'a0', 'a10', 'a20', 'a30', 'a40', 'a50']
+_front_cache = {}
+
+
+def last_updated_day():
+    """'6 December 2026': date of the latest applied migration."""
+    try:
+        row = query_db("SELECT MAX(applied_at) AS d FROM _migrations")
+        if row and row[0]['d']:
+            d = datetime.strptime(row[0]['d'][:10], '%Y-%m-%d')
+            return f"{d.day} {d.strftime('%B %Y')}"
+    except (sqlite3.Error, ValueError):
+        pass
+    return last_updated_label()
+
+
+def fleet_by_year(year):
+    """{country: [FLEET_FIELDS...]} plus '_world', for the end of `year` (today for this year)."""
+    p = year_params(year)
+    run, cap = OPERATING_IN_YEAR_SQL, CAPACITY_AT_YEAR_END_SQL
+    bands = ', '.join(f"SUM(CASE WHEN {run} AND {AGE_AT_YEAR_END_SQL} >= {lo}"
+                      + (f" AND {AGE_AT_YEAR_END_SQL} < {lo + 10}" if lo < 50 else '') + " THEN 1 ELSE 0 END)"
+                      for lo in (0, 10, 20, 30, 40, 50))
+    sql = f"""
+        SELECT {{key}},
+          SUM(CASE WHEN {run} THEN 1 ELSE 0 END),
+          SUM(CASE WHEN {run} THEN {cap} ELSE 0 END),
+          SUM(CASE WHEN {UNDER_CONSTRUCTION_IN_YEAR_SQL} THEN 1 ELSE 0 END),
+          SUM(CASE WHEN {UNDER_CONSTRUCTION_IN_YEAR_SQL} THEN {cap} ELSE 0 END),
+          SUM(CASE WHEN {SUSPENDED_IN_YEAR_SQL} THEN 1 ELSE 0 END),
+          SUM(CASE WHEN {SUSPENDED_IN_YEAR_SQL} THEN {cap} ELSE 0 END),
+          SUM(CASE WHEN {CLOSED_BY_YEAR_SQL} THEN 1 ELSE 0 END),
+          SUM(CASE WHEN {CLOSED_BY_YEAR_SQL} THEN {cap} ELSE 0 END),
+          SUM(CASE WHEN {run} THEN {AGE_AT_YEAR_END_SQL} * {cap} END)
+            / SUM(CASE WHEN {run} AND {AGE_AT_YEAR_END_SQL} IS NOT NULL THEN {cap} END),
+          {bands}
+        FROM reactors r JOIN countries c ON c.id = r.country_id
+    """
+    out = {}
+    for key, group in (("c.name", " GROUP BY c.name"), ("'_world'", "")):
+        conn = get_db()
+        rows = conn.execute(sql.format(key=key) + group, p).fetchall()
+        conn.close()
+        for row in rows:
+            v = list(row[1:])
+            if not any(v[:8]):
+                continue
+            for i in (1, 3, 5, 7):
+                v[i] = round((v[i] or 0) / 1000.0, 2)
+            v[8] = round(v[8], 2) if v[8] is not None else None
+            out[row[0]] = v
+    return out
+
+
+def fleet_capacity_factor():
+    """{country: {year: CF %}} and '_world', capacity-weighted (see CAPACITY_FACTOR_SQL)."""
+    out = {}
+    for key, group in (("c.name", "c.name, g.year"), ("'_world'", "g.year")):
+        for row in query_db(f"""
+            SELECT {key} AS k, g.year AS y, ROUND({CAPACITY_FACTOR_WEIGHTED_SQL}, 1) AS cf
+            FROM generation_annual g JOIN reactors r ON r.id = g.reactor_id
+            JOIN countries c ON c.id = r.country_id
+            WHERE g.electricity_gwh IS NOT NULL
+            GROUP BY {group}"""):
+            if row['cf'] is not None:
+                out.setdefault(row['k'], {})[row['y']] = row['cf']
+    return out
+
+
+def country_generation():
+    """{country: {'twh': {year: TWh}, 'share': {year: %}}} from external_series (country totals rule)."""
+    names = {r['code']: r['name'] for r in query_db("SELECT name, code FROM countries")}
+    names['WLD'] = '_world'
+    rows = query_db("""SELECT series, country_code, year, value FROM external_series
+                       WHERE series IN ('nuclear_generation_twh', 'electricity_generation_twh')""")
+    tot, out = {}, {}
+    for r in rows:
+        if r['country_code'] in names and r['value'] is not None:
+            tot.setdefault((names[r['country_code']], r['year']), {})[r['series']] = r['value']
+    for (k, y), v in tot.items():
+        nuc = v.get('nuclear_generation_twh')
+        if nuc is None:
+            continue
+        o = out.setdefault(k, {'twh': {}, 'share': {}})
+        o['twh'][y] = round(nuc, 1)
+        if v.get('electricity_generation_twh'):
+            o['share'][y] = round(nuc / v['electricity_generation_twh'] * 100, 1)
+    return out
+
+
+def front_events(year):
+    """This year's milestones, newest first: construction starts, grid connections, commercial
+    operation, permanent shutdowns and suspensions."""
+    ev = []
+    kinds = [('construction', 'construction_start'), ('grid', 'grid_connection'),
+             ('commercial', 'commercial_operation'), ('shutdown', 'permanent_shutdown'),
+             ('suspended', 'suspended_since')]
+    for kind, col in kinds:
+        for r in query_db(f"""SELECT r.id, r.plant_name AS plant, r.unit_number AS unit, c.name AS country,
+                                     r.{col} AS date, r.gross_capacity_mw AS mw
+                              FROM reactors r JOIN countries c ON c.id = r.country_id
+                              WHERE r.{col} >= ? AND r.{col} <= DATE('now')""", (f'{year}-01-01',)):
+            r['kind'] = kind
+            ev.append(r)
+    ev.sort(key=lambda e: (e['date'], e['id']), reverse=True)
+    return ev
+
+
+def front_payload():
+    if 'front' in _front_cache:
+        return _front_cache['front']
+    this_year = datetime.now().year
+    status_code = {'Operational': 'O', 'Shutdown': 'X', 'Under Construction': 'U', 'Suspended': 'S'}
+    cols = ['id', 'plant', 'unit', 'country', 'lat', 'lon', 'mw', 's', 'start', 'grid', 'shut', 'susp', 'cs',
+            'tech', 'series']
+    rows = query_db("""
+        SELECT r.id, r.plant_name, r.unit_number, c.name AS country, r.latitude, r.longitude,
+               r.gross_capacity_mw, r.status, COALESCE(r.commercial_operation, r.grid_connection) AS start,
+               r.grid_connection, r.permanent_shutdown, r.suspended_since, r.construction_start,
+               t.code AS tech, r.design_series
+        FROM reactors r JOIN countries c ON c.id = r.country_id
+        LEFT JOIN technologies t ON t.id = r.technology_id ORDER BY r.id""")
+    r_rows = [[x['id'], x['plant_name'], x['unit_number'] or '', x['country'], x['latitude'], x['longitude'],
+               x['gross_capacity_mw'], status_code.get(x['status'], 'X'), x['start'], x['grid_connection'],
+               x['permanent_shutdown'], x['suspended_since'], x['construction_start'], x['tech'],
+               x['design_series']] for x in rows]
+    first = 1954
+    fleet = {}
+    for y in range(first, this_year + 1):
+        for k, v in fleet_by_year(y).items():
+            fleet.setdefault(k, {})[y] = v
+    cf = fleet_capacity_factor()
+    gen = country_generation()
+    perf = {}
+    for k in set(cf) | set(gen):
+        perf[k] = {'cf': cf.get(k, {}), 'twh': gen.get(k, {}).get('twh', {}), 'share': gen.get(k, {}).get('share', {})}
+    world = external_series('nuclear_generation_twh')
+    cum_years = [y for y in world if y >= 1965]
+    payload = {
+        'cols': cols, 'r': r_rows, 'fields': FLEET_FIELDS, 'fleet': fleet, 'perf': perf,
+        'events': front_events(this_year),
+        'cum': {'from': 1965, 'to': max(cum_years), 'twh': round(sum(world[y] for y in cum_years), 2),
+                'est': GENERATION_ESTIMATE_TWH.get(max(cum_years) + 1)},
+        'year': this_year, 'updated': last_updated_day(),
+    }
+    _front_cache['front'] = payload
+    return payload
+
+
+@app.route('/api/front')
+def front_data():
+    """Data for the front page and country pages."""
+    resp = jsonify(front_payload())
+    resp.headers['Cache-Control'] = 'public, max-age=3600'
+    return resp
 
 @app.route('/sources')
 def sources():
@@ -710,6 +911,32 @@ AGE_SQL = ("(CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DA
            "END)")  # NULL for reactors not yet connected, so averages skip them
 
 
+# Fleet-over-time rules added for the front page and country pages (2026-12-15).
+# Started: in operation at some point by the end of Y (same start as OPERATING_IN_YEAR_SQL).
+STARTED_BY_YEAR_SQL = "COALESCE(r.commercial_operation, r.grid_connection) <= :year_end"
+# Suspended at the end of Y: started, suspension date reached, not permanently shut down.
+SUSPENDED_IN_YEAR_SQL = f"""
+    {STARTED_BY_YEAR_SQL}
+    AND r.suspended_since <= :year_end
+    AND (r.permanent_shutdown IS NULL OR r.permanent_shutdown > :year_end OR r.status = 'Suspended')
+"""
+# Closed by the end of Y: permanently shut down after having operated (abandoned builds excluded).
+CLOSED_BY_YEAR_SQL = f"""
+    {STARTED_BY_YEAR_SQL}
+    AND r.status = 'Shutdown' AND r.permanent_shutdown <= :year_end
+"""
+# Age at the end of Y (today for the current year), from first grid connection like AGE_SQL.
+AGE_AT_YEAR_END_SQL = ("((JULIANDAY(MIN(:year_end, DATE('now'))) - "
+                       "JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25)")
+# Construction time: construction start (first concrete) to grid connection, pauses included.
+CONSTRUCTION_YEARS_SQL = ("((JULIANDAY(r.grid_connection) - JULIANDAY(r.construction_start)) / 365.25)")
+
+# Average age of a fleet is capacity-weighted (Madi, 2026-12-15): larger reactors count in
+# proportion to their gross capacity, the same weighting as the fleet capacity factor.
+AVG_AGE_OPERATING_SQL = (f"ROUND(SUM(CASE WHEN r.status = 'Operational' THEN {AGE_SQL} * r.gross_capacity_mw END) / "
+                         f"SUM(CASE WHEN r.status = 'Operational' AND {AGE_SQL} IS NOT NULL THEN r.gross_capacity_mw END), 1)")
+
+
 def year_params(year):
     return {'year_start': f'{year}-01-01', 'year_end': f'{year}-12-31'}
 
@@ -869,7 +1096,7 @@ def global_stats():
             SUM(CASE WHEN status = 'Shutdown' THEN 1 ELSE 0 END) as shutdown,
             SUM(CASE WHEN status = 'Suspended' THEN 1 ELSE 0 END) as suspended,
             ROUND(SUM(CASE WHEN status = 'Operational' THEN gross_capacity_mw ELSE 0 END) / 1000, 1) as operational_gw,
-            ROUND(AVG(CASE WHEN status = 'Operational' THEN {AGE_SQL} END), 1) as avg_age,
+            {AVG_AGE_OPERATING_SQL} as avg_age,
             COUNT(DISTINCT CASE WHEN status = 'Operational' THEN country_id END) as operating_countries,
             COUNT(DISTINCT CASE WHEN status IN ('Operational', 'Under Construction') THEN country_id END)
                 as active_countries
@@ -935,14 +1162,14 @@ def list_countries():
 @require_api_key('free')
 def country_summary(country):
     """Country summary statistics."""
-    stats = query_db("""
+    stats = query_db(f"""
         SELECT
             c.name as country,
             COUNT(*) as total_reactors,
             SUM(CASE WHEN r.status = 'Operational' THEN 1 ELSE 0 END) as operational,
             SUM(CASE WHEN r.status = 'Under Construction' THEN 1 ELSE 0 END) as under_construction,
             ROUND(SUM(CASE WHEN r.status = 'Operational' THEN r.gross_capacity_mw ELSE 0 END) / 1000, 1) as capacity_gw,
-            ROUND(AVG(CASE WHEN r.status = 'Operational' THEN (CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END) END), 1) as avg_age
+            {AVG_AGE_OPERATING_SQL} as avg_age
         FROM reactors r
         JOIN countries c ON r.country_id = c.id
         WHERE LOWER(c.name) = LOWER(?)
@@ -958,7 +1185,7 @@ def country_summary(country):
 def country_detail(country):
     """Detailed country page data: fleet info, generation history, reactor list, tech mix."""
     # Country summary stats
-    stats = query_db("""
+    stats = query_db(f"""
         SELECT
             c.name as country,
             COUNT(*) as total_reactors,
@@ -968,7 +1195,7 @@ def country_detail(country):
             SUM(CASE WHEN r.status = 'Suspended' THEN 1 ELSE 0 END) as suspended,
             SUM(CASE WHEN r.status = 'Long-term Shutdown' THEN 1 ELSE 0 END) as long_term_shutdown,
             ROUND(SUM(CASE WHEN r.status = 'Operational' THEN r.gross_capacity_mw ELSE 0 END) / 1000.0, 1) as capacity_gw,
-            ROUND(AVG(CASE WHEN r.status = 'Operational' THEN (CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END) END), 1) as avg_age
+            {AVG_AGE_OPERATING_SQL} as avg_age
         FROM reactors r
         JOIN countries c ON r.country_id = c.id
         WHERE LOWER(c.name) = LOWER(?)
@@ -1228,8 +1455,8 @@ def get_reactor(reactor_id):
     # Get generation history (calculate capacity factor using historical capacity)
     generation = query_db(f"""
         SELECT g.year, g.electricity_gwh,
-               ROUND(g.electricity_gwh / ({EFFECTIVE_CAPACITY} / 1000.0 * 8760) * 100, 1) as capacity_factor,
-               ROUND({EFFECTIVE_CAPACITY}, 0) as effective_capacity_mw
+               ROUND({CAPACITY_FACTOR_SQL}, 1) as capacity_factor,
+               ROUND({EFFECTIVE_NET_CAPACITY}, 0) as effective_capacity_mw
         FROM generation_annual g
         JOIN reactors r ON g.reactor_id = r.id
         WHERE g.reactor_id = ?
@@ -1242,7 +1469,7 @@ def get_reactor(reactor_id):
         SELECT
             SUM(g.electricity_gwh) as total_gwh,
             AVG(g.electricity_gwh) as avg_annual_gwh,
-            ROUND(AVG(g.electricity_gwh / ({EFFECTIVE_CAPACITY} / 1000.0 * 8760) * 100), 1) as avg_capacity_factor,
+            ROUND({CAPACITY_FACTOR_WEIGHTED_SQL}, 1) as avg_capacity_factor,
             MIN(g.year) as first_year,
             MAX(g.year) as last_year,
             COUNT(*) as years_operating
@@ -1356,7 +1583,7 @@ def plant_detail(plant_name):
         SELECT g.reactor_id,
                ROUND(SUM(g.electricity_gwh) / 1000.0, 2) as total_twh,
                ROUND(AVG(g.electricity_gwh), 1) as avg_annual_gwh,
-               ROUND(AVG(g.electricity_gwh / ({EFFECTIVE_CAPACITY} / 1000.0 * 8760) * 100), 1) as avg_capacity_factor,
+               ROUND({CAPACITY_FACTOR_WEIGHTED_SQL}, 1) as avg_capacity_factor,
                MIN(g.year) as first_year, MAX(g.year) as last_year,
                COUNT(*) as years_operating
         FROM generation_annual g
@@ -1434,7 +1661,7 @@ def model_detail(model_name):
     """Detailed model page data: summary stats, generation history, reactor list, country breakdown.
     Falls back to design_series lookup if no exact model name match (for lineage tree links)."""
     # Try exact model name first
-    stats = query_db("""
+    stats = query_db(f"""
         SELECT
             m.name,
             t.code as technology_code,
@@ -1444,7 +1671,7 @@ def model_detail(model_name):
             SUM(CASE WHEN r.status = 'Suspended' THEN 1 ELSE 0 END) as suspended,
             SUM(CASE WHEN r.status = 'Shutdown' THEN 1 ELSE 0 END) as shutdown,
             ROUND(SUM(CASE WHEN r.status = 'Operational' THEN r.gross_capacity_mw ELSE 0 END) / 1000.0, 1) as capacity_gw,
-            ROUND(AVG(CASE WHEN r.status = 'Operational' THEN (CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END) END), 1) as avg_age
+            {AVG_AGE_OPERATING_SQL} as avg_age
         FROM models m
         LEFT JOIN reactors r ON m.id = r.model_id
         LEFT JOIN technologies t ON m.technology_id = t.id
@@ -1469,7 +1696,7 @@ def model_detail(model_name):
             if ds_total and ds_total[0]['cnt'] > stats[0]['total']:
                 is_design_series = True
                 model_name = design_series_name
-                stats = query_db("""
+                stats = query_db(f"""
                     SELECT
                         ? as name,
                         t.code as technology_code,
@@ -1479,7 +1706,7 @@ def model_detail(model_name):
                         SUM(CASE WHEN r.status = 'Suspended' THEN 1 ELSE 0 END) as suspended,
                         SUM(CASE WHEN r.status = 'Shutdown' THEN 1 ELSE 0 END) as shutdown,
                         ROUND(SUM(CASE WHEN r.status = 'Operational' THEN r.gross_capacity_mw ELSE 0 END) / 1000.0, 1) as capacity_gw,
-                        ROUND(AVG(CASE WHEN r.status = 'Operational' THEN (CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END) END), 1) as avg_age
+                        {AVG_AGE_OPERATING_SQL} as avg_age
                     FROM reactors r
                     LEFT JOIN technologies t ON r.technology_id = t.id
                     WHERE LOWER(r.design_series) = LOWER(?)
@@ -1492,7 +1719,7 @@ def model_detail(model_name):
         if not ds_check:
             return jsonify({'error': f'Model not found: {model_name}'}), 404
         is_design_series = True
-        stats = query_db("""
+        stats = query_db(f"""
             SELECT
                 ? as name,
                 t.code as technology_code,
@@ -1502,7 +1729,7 @@ def model_detail(model_name):
                 SUM(CASE WHEN r.status = 'Suspended' THEN 1 ELSE 0 END) as suspended,
                 SUM(CASE WHEN r.status = 'Shutdown' THEN 1 ELSE 0 END) as shutdown,
                 ROUND(SUM(CASE WHEN r.status = 'Operational' THEN r.gross_capacity_mw ELSE 0 END) / 1000.0, 1) as capacity_gw,
-                ROUND(AVG(CASE WHEN r.status = 'Operational' THEN (CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END) END), 1) as avg_age
+                {AVG_AGE_OPERATING_SQL} as avg_age
             FROM reactors r
             LEFT JOIN technologies t ON r.technology_id = t.id
             WHERE LOWER(r.design_series) = LOWER(?)
@@ -1633,7 +1860,11 @@ def model_detail(model_name):
 def country_detail_page(country):
     """Serve the country detail page."""
     require_found('country', country)
-    return render_template('country_detail.html', country_name=country)
+    row = query_db("SELECT name FROM countries WHERE LOWER(name) = LOWER(?)", (country,))
+    name = row[0]['name'] if row else country
+    display = {'USA': 'The United States', 'UK': 'The United Kingdom', 'UAE': 'The United Arab Emirates'}.get(name, name)
+    return render_template('country_detail.html', country_name=name, display_name=display,
+                           updated=last_updated_day())
 
 @app.route('/technology/<tech_code>')
 def technology_detail_page(tech_code):
@@ -1646,7 +1877,7 @@ def technology_detail_page(tech_code):
 def technology_detail(tech_code):
     """Detailed technology page data: fleet info, generation history, reactor list, country breakdown."""
     # Technology summary stats
-    stats = query_db("""
+    stats = query_db(f"""
         SELECT
             t.code,
             t.name as full_name,
@@ -1657,7 +1888,7 @@ def technology_detail(tech_code):
             SUM(CASE WHEN r.status = 'Suspended' THEN 1 ELSE 0 END) as suspended,
             SUM(CASE WHEN r.status = 'Shutdown' THEN 1 ELSE 0 END) as shutdown,
             ROUND(SUM(CASE WHEN r.status = 'Operational' THEN r.gross_capacity_mw ELSE 0 END) / 1000.0, 1) as capacity_gw,
-            ROUND(AVG(CASE WHEN r.status = 'Operational' THEN (CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END) END), 1) as avg_age
+            {AVG_AGE_OPERATING_SQL} as avg_age
         FROM technologies t
         LEFT JOIN reactors r ON t.id = r.technology_id
         WHERE UPPER(t.code) = UPPER(?)
@@ -1734,7 +1965,7 @@ def owner_detail_page(owner_name):
 def owner_detail(owner_name):
     """Detailed owner page data: summary stats, generation history, reactor list, country/technology breakdowns."""
     # Owner summary stats
-    stats = query_db("""
+    stats = query_db(f"""
         SELECT
             r.owner as name,
             COUNT(*) as total,
@@ -1743,7 +1974,7 @@ def owner_detail(owner_name):
             SUM(CASE WHEN r.status = 'Suspended' THEN 1 ELSE 0 END) as suspended,
             SUM(CASE WHEN r.status = 'Shutdown' THEN 1 ELSE 0 END) as shutdown,
             ROUND(SUM(CASE WHEN r.status = 'Operational' THEN r.gross_capacity_mw ELSE 0 END) / 1000.0, 1) as capacity_gw,
-            ROUND(AVG(CASE WHEN r.status = 'Operational' THEN (CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END) END), 1) as avg_age,
+            {AVG_AGE_OPERATING_SQL} as avg_age,
             COUNT(DISTINCT r.country_id) as countries
         FROM reactors r
         WHERE r.owner COLLATE NOCASE = ?
@@ -1917,7 +2148,7 @@ def supplier_detail_page(supplier_name):
 def supplier_detail(supplier_name):
     """Detailed supplier page data: summary, generation history, reactor list, country/technology breakdowns."""
     # Supplier summary stats
-    stats = query_db("""
+    stats = query_db(f"""
         SELECT
             s.name,
             COUNT(r.id) as total,
@@ -1927,7 +2158,7 @@ def supplier_detail(supplier_name):
             SUM(CASE WHEN r.status = 'Shutdown' THEN 1 ELSE 0 END) as shutdown,
             ROUND(SUM(CASE WHEN r.status = 'Operational' THEN r.gross_capacity_mw ELSE 0 END) / 1000.0, 1) as capacity_gw,
             ROUND(COALESCE(SUM(r.gross_capacity_mw), 0) / 1000.0, 1) as capacity_gw_all_statuses,
-            ROUND(AVG(CASE WHEN r.status = 'Operational' THEN (CASE WHEN COALESCE(r.grid_connection, r.commercial_operation) <= DATE('now') THEN (JULIANDAY(COALESCE(r.permanent_shutdown, 'now')) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation))) / 365.25 END) END), 1) as avg_age
+            {AVG_AGE_OPERATING_SQL} as avg_age
         FROM suppliers s
         LEFT JOIN reactors r ON s.id = r.supplier_id
         WHERE LOWER(s.name) = LOWER(?)
@@ -2226,8 +2457,8 @@ def stats_history():
             SELECT COUNT(*) AS count,
                    ROUND(COALESCE(SUM({CAPACITY_AT_YEAR_END_SQL}), 0) / 1000.0, 1) AS capacity_gw,
                    COUNT(DISTINCT r.country_id) AS countries,
-                   ROUND(AVG((JULIANDAY(:year_end) - JULIANDAY(COALESCE(r.grid_connection, r.commercial_operation)))
-                             / 365.25), 1) AS avg_age
+                   ROUND(SUM({AGE_AT_YEAR_END_SQL} * {CAPACITY_AT_YEAR_END_SQL})
+                         / SUM({CAPACITY_AT_YEAR_END_SQL}), 1) AS avg_age
             FROM reactors r WHERE {OPERATING_IN_YEAR_SQL}
         """, p)[0]
         uc = query_db(f"SELECT COUNT(*) AS n FROM reactors r WHERE {UNDER_CONSTRUCTION_IN_YEAR_SQL}", p)[0]['n']
@@ -2418,14 +2649,14 @@ def run_validation():
     cf_anomalies = query_db(f"""
         SELECT r.id, r.plant_name, r.unit_number, c.name as country,
                g.year, g.electricity_gwh,
-               ROUND({EFFECTIVE_CAPACITY}, 0) as effective_capacity_mw,
-               ROUND(g.electricity_gwh / ({EFFECTIVE_CAPACITY} / 1000.0 * 8760) * 100, 1) as capacity_factor
+               ROUND({EFFECTIVE_NET_CAPACITY}, 0) as effective_capacity_mw,
+               ROUND({CAPACITY_FACTOR_SQL}, 1) as capacity_factor
         FROM generation_annual g
         JOIN reactors r ON g.reactor_id = r.id
         JOIN countries c ON r.country_id = c.id
         WHERE r.gross_capacity_mw > 0
-          AND g.electricity_gwh / ({EFFECTIVE_CAPACITY} / 1000.0 * 8760) * 100 > 105
-        ORDER BY g.electricity_gwh / ({EFFECTIVE_CAPACITY} / 1000.0 * 8760) * 100 DESC
+          AND {CAPACITY_FACTOR_SQL} > 105
+        ORDER BY {CAPACITY_FACTOR_SQL} DESC
     """)
     results['cf_anomalies'] = cf_anomalies
 

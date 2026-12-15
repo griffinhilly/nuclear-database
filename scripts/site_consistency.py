@@ -279,6 +279,7 @@ def run_checks(db_path, browser=True, all_reactor_pages=False, port=5021):
     check_chart_fields(R, get, q)
     check_planned(R, get, q)
     check_launch_plumbing(R, c, site)
+    check_front(R, get, stats, hist, year)
 
     # --- Data invariants the charts rely on ---
     bad = q("""SELECT r.plant_name || ' ' || r.unit_number, r.gross_capacity_mw, cc.gross_capacity_mw
@@ -356,6 +357,30 @@ def run_checks(db_path, browser=True, all_reactor_pages=False, port=5021):
     else:
         R.check("rendered pages (headless Chrome)", True, "skipped (--no-browser)", warn_only=True)
     return R
+
+
+def check_front(R, get, stats, hist, year):
+    """Front page and country pages (/api/front) agree with the stat cards and history charts."""
+    f = get("/api/front")
+    F = f["fields"]
+    w = dict(zip(F, f["fleet"]["_world"][str(year)]))
+    R.check("front page world: running/being built/suspended/closed = stat cards",
+            (w["run"], w["build"], w["susp"], w["closed"]) == (stats["operational"]["count"], stats["under_construction"],
+                                                               stats["suspended"], stats["permanently_shutdown"]),
+            f"front {(w['run'], w['build'], w['susp'], w['closed'])}, cards {(stats['operational']['count'], stats['under_construction'], stats['suspended'], stats['permanently_shutdown'])}")
+    R.check("front page world: GW running = stat card", abs(w["run_gw"] - stats["operational"]["capacity_gw"]) <= 0.06,
+            f"front {w['run_gw']}, card {stats['operational']['capacity_gw']}")
+    R.check("front page world: average age (capacity-weighted) ~ stat card", abs((w["age"] or 0) - stats["average_fleet_age_years"]) <= 0.6,
+            f"front {w['age']}, card {stats['average_fleet_age_years']}")
+    off = [y for y, h in hist.items() if str(y) in f["fleet"]["_world"]
+           and f["fleet"]["_world"][str(y)][F.index("run")] != h["operational"]]
+    R.check("front page world: running count = history chart in EVERY year", not off, f"{len(off)} years differ: {off[:5]}")
+    countries = {k: dict(zip(F, v[str(year)])) for k, v in f["fleet"].items() if k != "_world" and str(year) in v}
+    tot = sum(v["run"] for v in countries.values()), sum(v["build"] for v in countries.values())
+    R.check("front page: country fleets add up to the world", tot == (w["run"], w["build"]), f"countries {tot}, world {(w['run'], w['build'])}")
+    g = stats.get("generation") or {}
+    twh = f["perf"]["_world"]["twh"].get(str(g.get("year")))
+    R.check("front page world: generation = stat card", twh == g.get("twh"), f"front {twh}, card {g.get('twh')}")
 
 
 def check_entity_pages(R, c, get, q, year):
@@ -525,9 +550,9 @@ def check_static_claims(R, c, get, q, stats):
     R.check("C9 /lineages Total Reactors (incl. Unclassified) = database total", reactors_total == stats["total_reactors"],
             f"lineages {reactors_total}, DB {stats['total_reactors']}; unclassified {unc['reactor_count']} "
             f"({', '.join(unc['series'])})")
-    home = c.get("/").data.decode("utf-8")
+    home = c.get("/explore").data.decode("utf-8")
     m = re.search(r"Explore (\d+) design families and (\d+) reactor series", home)
-    R.check("C9 homepage lineage callout = /lineages counts", bool(m) and (int(m.group(1)), int(m.group(2))) == (families, series),
+    R.check("C9 /explore lineage callout = /lineages counts", bool(m) and (int(m.group(1)), int(m.group(2))) == (families, series),
             f"homepage {m.groups() if m else 'text not found'}, /lineages ({families}, {series})")
     page = c.get("/lineages").data.decode("utf-8")
     m = re.search(r"(\d+) design families spanning (\d+) years", page)
@@ -599,7 +624,7 @@ def check_chart_fields(R, get, q):
 def check_launch_plumbing(R, c, site):
     """Launch plumbing (2026-10-16): free API, page meta on every page type, robots, sitemap, error page."""
     import re
-    paths = ["/", "/sources", "/lineages", "/containment", "/contributions"]
+    paths = ["/", "/explore", "/sources", "/lineages", "/containment", "/contributions"]
     sm = c.get("/sitemap.xml")
     locs = re.findall(r"<loc>([^<]+)</loc>", sm.get_data(as_text=True))
     R.check("sitemap.xml lists every reactor page", sm.status_code == 200 and
@@ -688,7 +713,7 @@ def check_browser(R, db_path, q, reactor_ids, port):
         R.check("rendered pages (headless Chrome)", True, f"skipped: {CHROME} not found", warn_only=True)
         return
     first = lambda sql: (q(sql) or [[None]])[0][0]
-    pages = ["/", "/sources", "/lineages", "/containment",
+    pages = ["/", "/explore", "/sources", "/lineages", "/containment",
              f"/country/{enc('France')}", f"/country/{enc('Japan')}",
              f"/plant/{enc(first('SELECT plant_name FROM reactors ORDER BY id'))}",
              f"/technology/{enc('PWR')}", f"/status/{enc('Operational')}", f"/status/{enc('Shutdown')}",
@@ -763,7 +788,7 @@ def check_browser(R, db_path, q, reactor_ids, port):
             problems.append("content still hidden")
         if "Failed to load data" in dom:
             problems.append("'Failed to load data' shown")
-        if path == "/" and dom and re.search(r'id="stat-operational">--<', dom):
+        if path == "/explore" and dom and re.search(r'id="stat-operational">--<', dom):
             problems.append("homepage stat cards not filled")
         # Page titles filled by JS (status-name, reactor-name, ...): blank = wrong field read (finding 9)
         for tid, text in re.findall(r'<[a-z0-9]+[^>]*\bid="([a-z]+-name)"[^>]*>(.*?)</', dom, re.S):
