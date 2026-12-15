@@ -1881,13 +1881,12 @@ def model_detail(model_name):
 
 @app.route('/country/<country>')
 def country_detail_page(country):
-    """Serve the country detail page."""
+    """A country opens the front page with that country's panel selected (Madi, 2026-12-15:
+    the panel is the country page)."""
     require_found('country', country)
     row = query_db("SELECT name FROM countries WHERE LOWER(name) = LOWER(?)", (country,))
-    name = row[0]['name'] if row else country
-    display = {'USA': 'The United States', 'UK': 'The United Kingdom', 'UAE': 'The United Arab Emirates'}.get(name, name)
-    return render_template('country_detail.html', country_name=name, display_name=display,
-                           updated=last_updated_day())
+    return render_template('home.html', updated=last_updated_day(), year=datetime.now().year,
+                           country=row[0]['name'] if row else country)
 
 @app.route('/technology/<tech_code>')
 def technology_detail_page(tech_code):

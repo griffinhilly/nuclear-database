@@ -37,7 +37,6 @@ Promise.all([fetch('/api/front').then(r=>r.json()),fetch(FRONT.topo).then(r=>r.j
  PL=[...g].map(([k,units])=>({key:k,name:units[0].plant,country:units[0].country,units,lat:d3.mean(units,u=>u.lat),lon:d3.mean(units,u=>u.lon),mw:d3.sum(units,u=>u.mw||0)}));
  features=topojson.feature(topo,topo.objects.countries).features.filter(f=>f.properties.name!=='Antarctica');
  features.forEach(f=>byName.set(f.properties.name,f));
- if(FRONT.page==='country'){countryPage(FRONT.country);return}
  if(FRONT.page==='plant'){plantPage(FRONT.plant);return}
  $('loading').remove();setup();
 });
@@ -57,6 +56,7 @@ function setup(){
  const total=R.length,countries=new Set(R.map(r=>r.country)).size;
  $('band').innerHTML=`<div>Updated 6 December 2026</div>`;
  search();legend();select({type:'world'},true);requestAnimationFrame(loop);
+ if(FRONT.country&&R.some(r=>r.country===FRONT.country))select({type:'country',country:FRONT.country});
 }
 function resize(){
  dpr=Math.min(2,devicePixelRatio||1);const b=cv.getBoundingClientRect();W=b.width;H=b.height;cv.width=W*dpr;cv.height=H*dpr;
@@ -239,7 +239,7 @@ let lastFleet='';function fleet(rs,y,key,big){const still=key===lastFleet;lastFl
  return `<div class="fleet"><div class="hd"><div><b>${run.length}</b><span class="cap">Reactors running</span></div><div><b>${gw(d3.sum(run,r=>r.mw||0))}<small>GW</small></b><span class="cap">Capacity running</span></div></div><ul class="marks${big?' big':''}${still?' still':''}" aria-hidden="true">${marks}</ul><div class="keys">${keys}</div>${sp}</div>`}
 function crumb(parts){$('crumb').innerHTML=parts.map((p,i)=>i<parts.length-1?`<button data-i="${i}">${esc(p[0])}</button><span>/</span>`:`<span style="color:var(--ink)">${esc(p[0])}</span>`).join(' ');
  $('crumb').querySelectorAll('button').forEach(b=>b.onclick=()=>parts[+b.dataset.i][1]())}
-function select(s,initial){sel=s;render();if(initial)return;
+function select(s,initial){sel=s;render();try{const u=s.type==='country'?'/country/'+encodeURIComponent(s.country):'/';if(location.pathname!==u&&s.type!=='plant')history.replaceState(null,'',u)}catch(e){}if(initial)return;
  if(s.type==='world')d3.select(cv).transition().duration(RM?0:900).call(zoom.transform,d3.zoomIdentity);
  if(s.type==='country')flyCountry(s.country);
  if(s.type==='plant')flyPlant(PL.find(p=>p.key===s.key));
@@ -273,7 +273,7 @@ function render(){
   const evs=EV.filter(e=>e.country===c).slice(0,4);
   $('body').innerHTML=factsHTML(c,y)+
    (evs.length&&y===NOW?`<div class="sec"><span class="cap">Latest here</span></div><ul class="feed">${evs.map(e=>`<li><button data-k="${esc(e.plant+'|'+e.country)}"><span class="d">${day(e.date)}</span><i style="background:${KCOL[e.kind]}"></i><span class="t">${esc((e.plant+' '+e.unit).trim())} ${KIND[e.kind]}</span></button></li>`).join('')}</ul>`:'')+
-   `<details class="pl"><summary class="cap" style="cursor:pointer">Plants (${pls.length})</summary><ul class="list">${pls.map(o=>`<li><button data-k="${esc(o.p.key)}">${esc(o.p.name)}<small>${summary(o.s)}</small></button><span class="v">${o.s.rmw+o.s.bmw?fmt(Math.round(o.s.rmw+o.s.bmw))+' MW':''}</span></li>`).join('')}</ul></details><a class="more cap" style="color:var(--y)" href="${BASE}/country/${encodeURIComponent(c)}">Full ${esc(c)} page →</a>`;
+   `<details class="pl"><summary class="cap" style="cursor:pointer">Plants (${pls.length})</summary><ul class="list">${pls.map(o=>`<li><button data-k="${esc(o.p.key)}">${esc(o.p.name)}<small>${summary(o.s)}</small></button><span class="v">${o.s.rmw+o.s.bmw?fmt(Math.round(o.s.rmw+o.s.bmw))+' MW':''}</span></li>`).join('')}</ul></details>`;
   $('body').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>select({type:'plant',key:b.dataset.k,country:c}));
   $('body').querySelectorAll('[data-m]').forEach(b=>{const go=()=>{sel={type:'country',country:c,metric:b.dataset.m};render();$('body').scrollTop=0};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter')go()}});
  }else{
@@ -317,64 +317,6 @@ function search(){
   else if(e.key==='Enter')pick(act);else if(e.key==='Escape')ul.classList.remove('on')};
 }
 
-
-
-/* ---------- full country page ---------- */
-function countryPage(c){
- const o=countrySeries(c),y=NOW,since=o.years.findIndex(v=>v.run||v.build||v.susp||v.closed),Y0=1954+Math.max(0,since);
- // facts: rows scroll to their chart instead of swapping the panel
- $('cp-facts').innerHTML=factsHTML(c,y);
- $('cp-facts').querySelectorAll('[data-m]').forEach(b=>{const go=()=>{const el=$('ch-'+b.dataset.m);if(el){el.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1400)}};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter')go()}});
- // charts: every metric at once, small multiples
- CHARTS={};const P=PERF[c]||{},ser=k=>Object.keys(P[k]||{}).map(Number).sort((a,b)=>a-b).map(yy=>[yy,P[k][yy]]);
- const cards=[];const card=(id,title,big,unit,cap,chart)=>cards.push(`<section class="cp-card" id="ch-${id}"><span class="cap">${title}</span><div class="big">${big}<small>${unit}</small></div><span class="sub">${cap}</span>${chart}</section>`);
- const v=o.years[y-1954],yrs=o.years.filter(x=>x.y>=Y0);
- card('run','Reactors running',v.run,'',`Today · ${gw(v.runmw)} GW`,tchart('c_run',yrs.map(x=>[x.y,x.run]),{unit:'reactors'}));
- card('run_gw','Capacity running',gw(v.runmw),'GW','Today, gross',tchart('c_rungw',yrs.map(x=>[x.y,x.run_gw]),{unit:'GW',dec1:true}));
- card('build','Reactors being built',v.build,'',`Today · ${v.buildmw?gw(v.buildmw):0} GW`,tchart('c_build',yrs.map(x=>[x.y,x.build]),{unit:'reactors'}));
- if(o.years.some(x=>x.susp))card('susp','Reactors suspended',v.susp,'',`Today · ${v.suspmw?gw(v.suspmw):0} GW`,tchart('c_susp',yrs.map(x=>[x.y,x.susp]),{unit:'reactors'}));
- card('closed','Reactors closed',v.closed,'',`To date · ${v.closedmw?gw(v.closedmw):0} GW`,tchart('c_closed',yrs.map(x=>[x.y,x.closed]),{unit:'reactors'}));
- const [cf,cfy]=perfY(c,'cf',y);if(cf!=null)card('cf','Fleet capacity factor',f1(cf),'%',`${cfy}, capacity-weighted`,tchart('c_cf',ser('cf'),{unit:'%',dec1:true}));
- const [tw,twy]=perfY(c,'twh',y);if(tw!=null)card('twh','Annual generation',f1(tw),'TWh',String(twy),tchart('c_twh',ser('twh'),{unit:'TWh',dec1:true}));
- const [sh,shy]=perfY(c,'share',y);if(sh!=null)card('share','Share of electricity',f1(sh),'%',String(shy),tchart('c_share',ser('share'),{unit:'%',dec1:true}));
- if(v.age!=null&&v.run)card('age','Average age',v.age.toFixed(1),'yrs','Today, capacity-weighted',tchart('c_age',o.years.filter(x=>x.age!=null&&x.run).map(x=>[x.y,x.age]),{unit:'years',dec1:true})+
-   `<div class="bars">${['0–9','10–19','20–29','30–39','40–49','50+'].map((l,i)=>`<div class="br"><span>${l}</span><i style="width:${v.bands[i]/(d3.max(v.bands)||1)*100}%"></i><b>${v.bands[i]}</b></div>`).join('')}</div>`);
- if(o.builds.length){const b=o.builds,mb=medBuild(o,y),allB=b.filter(x=>x.gy<=Math.min(y,CUM.to)),allMed=d3.median(allB,x=>x.yrs);
-  const W=352,H=170,pad={l:30,r:6,t:8,b:20},x=d3.scaleLinear(d3.extent(b,d=>d.gy).map((q,i)=>q+(i?1:-1)),[pad.l,W-pad.r]),ys=d3.scaleLinear([0,d3.max(b,d=>d.yrs)],[H-pad.b,pad.t]).nice(4);
-  const dec=d3.groups(b,d=>Math.floor(d.gy/10)*10).map(([dd,a])=>[dd,d3.median(a,q=>q.yrs)]);
-  card('bt',mb?'Median construction time, last 10 years':'Median construction time, all reactors',(mb?mb[0]:allMed).toFixed(1),'yrs',
-   mb?`${mb[1]} connected ${mb[2]}–${mb[3]} · all-time ${allMed.toFixed(1)} yrs`:`${allB.length} reactor${allB.length===1?'':'s'} connected`,
-   `<div class="chart"><div class="rd" id="btrd">One dot per reactor; lines are each decade's median</div><svg viewBox="0 0 ${W} ${H}">${ys.ticks(4).map(t=>`<line x1="${pad.l}" x2="${W-pad.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="var(--rule2)"/><text x="${pad.l-6}" y="${ys(t)+3}" text-anchor="end">${t}</text>`).join('')}${x.ticks(5).map(t=>`<text x="${x(t)}" y="${H-4}" text-anchor="middle">${t}</text>`).join('')}${dec.map(([dd,md])=>`<line x1="${x(Math.max(dd,x.domain()[0]))}" x2="${x(Math.min(dd+10,x.domain()[1]))}" y1="${ys(md)}" y2="${ys(md)}" stroke="#1E2C5B" stroke-width="2"/>`).join('')}${b.map(d=>`<circle cx="${x(d.gy+.5)}" cy="${ys(d.yrs)}" r="3.5" fill="#FFBF00" fill-opacity=".85" stroke="#1E2C5B" stroke-width=".6" data-t="${esc(d.r.name)}: ${d.yrs.toFixed(1)} years, connected ${d.gy}"/>`).join('')}</svg></div>`)}
- $('cp-charts').innerHTML=cards.join('');bindCharts();
- const rd=$('btrd');if(rd)document.querySelectorAll('#ch-bt circle[data-t]').forEach(el=>el.onpointerenter=()=>{rd.textContent=el.dataset.t});
- // latest here
- const evs=EV.filter(e=>e.country===c);
- $('cp-latest').innerHTML=evs.length?`<h2 class="cap">Latest here</h2><ul class="feed">${evs.map(e=>`<li><a href="/reactor/${e.id}"><span class="d">${day(e.date)}</span><i style="background:${KCOL[e.kind]}"></i><span class="t">${esc((e.plant+' '+e.unit).trim())} ${KIND[e.kind]}</span></a></li>`).join('')}</ul>`:'';
- // map
- countryMap(c);
- // reactor table
- const lab={run:'Running',build:'Being built',susp:'Suspended',closed:'Closed'},sw={run:`background:${C.run}`,build:`border:2px solid ${C.build}`,susp:'background:#C5D7E7;border:1px solid #8E9AB0',closed:'border:1px solid #9A9BA2'};
- const ord={run:0,build:1,susp:2,closed:3};
- let rows=o.rs.map(r=>({r,s:st(r,y)})).filter(x=>x.s);
- const cols=[['Reactor',x=>x.r.name],['Status',x=>ord[x.s]],['Type',x=>x.r.tech||''],['Design series',x=>x.r.series||''],['MW gross',x=>x.r.mw||0],['Construction start',x=>x.r.cs||''],['Grid connection',x=>x.r.grid||''],['Closed',x=>x.r.s==='X'?x.r.shut||'':''],['Build years',x=>x.r.cs&&x.r.grid?dec(x.r.grid)-dec(x.r.cs):-1]];
- let sk=1,sd=1;
- const draw=()=>{const f=cols[sk][1];rows.sort((a,b)=>{const A=f(a),B=f(b);return (A<B?-1:A>B?1:a.r.name.localeCompare(b.r.name))*sd});
-  $('cp-table').innerHTML=`<thead><tr>${cols.map((c_,i)=>`<th${i>=4?' class="n"':''}><button data-i="${i}" aria-sort="${i===sk?(sd>0?'ascending':'descending'):'none'}">${c_[0]}${i===sk?(sd>0?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(({r,s})=>`<tr><td><a href="/plant/${encodeURIComponent(r.plant)}">${esc(r.plant)}</a> <a class="u" href="/reactor/${r.id}" title="Reactor page">${esc(r.unit)}</a></td><td><i class="sw" style="${sw[s]}"></i>${lab[s]}</td><td>${esc(r.tech||'–')}</td><td>${r.series?`<a href="/model/${encodeURIComponent(r.series)}">${esc(r.series)}</a>`:'–'}</td><td class="n">${r.mw?fmt(Math.round(r.mw)):'–'}</td><td class="n">${r.cs||'–'}</td><td class="n">${r.grid||'–'}</td><td class="n">${r.s==='X'&&r.shut?r.shut:'–'}</td><td class="n">${r.cs&&r.grid?(dec(r.grid)-dec(r.cs)).toFixed(1):'–'}</td></tr>`).join('')}</tbody>`;
-  $('cp-table').querySelectorAll('th button').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.i;if(i===sk)sd=-sd;else{sk=i;sd=1}draw()})};
- draw();$('cp-count').textContent=`${rows.length} reactor${rows.length===1?'':'s'}`;
-}
-function countryMap(c){const el=$('cp-map');if(!el)return;const f=byName.get(ALIAS[c]||c);
- const W=el.clientWidth||640,H=el.clientHeight||440,pts=PL.filter(p=>p.country===c&&p.units.some(r=>st(r,NOW)));
- const pr=d3.geoMercator();const mp={type:'MultiPoint',coordinates:pts.map(p=>[p.lon,p.lat])};
- const target=pts.length>1?mp:(f||mp);pr.fitExtent([[70,60],[W-70,H-60]],target);
- if(pr.scale()>2600){const ctr=d3.geoCentroid(target);pr.scale(2600).center(ctr).translate([W/2,H/2])}
- const path=d3.geoPath(pr),r=d3.scaleSqrt([0,d3.max(pts,p=>p.mw)||1],[0,16]);
- const order={run:0,build:1,susp:2,closed:3};
- el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of nuclear plants in ${esc(Nice(c))}"><rect width="${W}" height="${H}" fill="#1E2C5B"/>${features.map(g=>`<path d="${path(g)}" fill="${g===f?'#46579A':'#36457C'}" stroke="#4E5C91" stroke-width=".6"/>`).join('')}
- ${pts.sort((a,b)=>b.mw-a.mw).map(p=>{const s=plantState(p,NOW),k=s.run?'run':s.build?'build':s.susp?'susp':'closed',[x,y_]=pr([p.lon,p.lat]),rad=Math.max(3.5,r(p.mw));
-  const fill=k==='run'?C.run:k==='susp'?'#C5D7E7':'none',stroke=k==='build'?C.build:k==='closed'?'#C5D7E7':'#1E2C5B';
-  return `<a href="/plant/${encodeURIComponent(p.name)}"><circle cx="${x}" cy="${y_}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${k==='build'?2:1}"><title>${esc(p.name)}: ${summary(s)}</title></circle></a>`}).join('')}
- ${pts.length<=12?pts.map(p=>{const [x,y_]=pr([p.lon,p.lat]);return `<text x="${x+10}" y="${y_+4}" fill="#F4F4F4" font-size="12">${esc(p.name)}</text>`}).join(''):''}</svg>`}
 
 
 /* ---------- full plant page ---------- */
