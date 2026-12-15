@@ -280,6 +280,7 @@ def run_checks(db_path, browser=True, all_reactor_pages=False, port=5021):
     check_planned(R, get, q)
     check_launch_plumbing(R, c, site)
     check_front(R, get, stats, hist, year)
+    check_explore(R, get, stats)
 
     # --- Data invariants the charts rely on ---
     bad = q("""SELECT r.plant_name || ' ' || r.unit_number, r.gross_capacity_mw, cc.gross_capacity_mw
@@ -357,6 +358,19 @@ def run_checks(db_path, browser=True, all_reactor_pages=False, port=5021):
     else:
         R.check("rendered pages (headless Chrome)", True, "skipped (--no-browser)", warn_only=True)
     return R
+
+
+def check_explore(R, get, stats):
+    """Table builder (/api/explore): one row per reactor, status counts match the stat cards."""
+    e = get("/api/explore")
+    i = e["cols"].index("status")
+    from collections import Counter
+    n = Counter(r[i] for r in e["rows"])
+    got = (n["Running"], n["Being built"], n["Suspended"], n["Closed"])
+    want = (stats["operational"]["count"], stats["under_construction"], stats["suspended"], stats["permanently_shutdown"])
+    R.check("explore table: status counts = stat cards", got == want, f"explore {got}, cards {want}")
+    R.check("explore table: every reactor once", len(e["rows"]) == stats["total_reactors"],
+            f"{len(e['rows'])} rows, {stats['total_reactors']} reactors")
 
 
 def check_front(R, get, stats, hist, year):
@@ -550,9 +564,9 @@ def check_static_claims(R, c, get, q, stats):
     R.check("C9 /lineages Total Reactors (incl. Unclassified) = database total", reactors_total == stats["total_reactors"],
             f"lineages {reactors_total}, DB {stats['total_reactors']}; unclassified {unc['reactor_count']} "
             f"({', '.join(unc['series'])})")
-    home = c.get("/explore").data.decode("utf-8")
+    home = c.get("/dashboard").data.decode("utf-8")
     m = re.search(r"Explore (\d+) design families and (\d+) reactor series", home)
-    R.check("C9 /explore lineage callout = /lineages counts", bool(m) and (int(m.group(1)), int(m.group(2))) == (families, series),
+    R.check("C9 /dashboard lineage callout = /lineages counts", bool(m) and (int(m.group(1)), int(m.group(2))) == (families, series),
             f"homepage {m.groups() if m else 'text not found'}, /lineages ({families}, {series})")
     page = c.get("/lineages").data.decode("utf-8")
     m = re.search(r"(\d+) design families spanning (\d+) years", page)
@@ -713,7 +727,7 @@ def check_browser(R, db_path, q, reactor_ids, port):
         R.check("rendered pages (headless Chrome)", True, f"skipped: {CHROME} not found", warn_only=True)
         return
     first = lambda sql: (q(sql) or [[None]])[0][0]
-    pages = ["/", "/explore", "/sources", "/lineages", "/containment",
+    pages = ["/", "/explore", "/dashboard", "/sources", "/lineages", "/containment",
              f"/country/{enc('France')}", f"/country/{enc('Japan')}",
              f"/plant/{enc(first('SELECT plant_name FROM reactors ORDER BY id'))}",
              f"/technology/{enc('PWR')}", f"/status/{enc('Operational')}", f"/status/{enc('Shutdown')}",
@@ -788,7 +802,7 @@ def check_browser(R, db_path, q, reactor_ids, port):
             problems.append("content still hidden")
         if "Failed to load data" in dom:
             problems.append("'Failed to load data' shown")
-        if path == "/explore" and dom and re.search(r'id="stat-operational">--<', dom):
+        if path == "/dashboard" and dom and re.search(r'id="stat-operational">--<', dom):
             problems.append("homepage stat cards not filled")
         # Page titles filled by JS (status-name, reactor-name, ...): blank = wrong field read (finding 9)
         for tid, text in re.findall(r'<[a-z0-9]+[^>]*\bid="([a-z]+-name)"[^>]*>(.*?)</', dom, re.S):

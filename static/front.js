@@ -271,7 +271,7 @@ function render(){
   crumb([['World',()=>select({type:'world'})],[c]]);$('title').textContent=Nice(c);$('lede').style.display='none';
   const pls=PL.filter(p=>p.country===c).map(p=>({p,s:plantState(p,y)})).filter(o=>o.s.units.length).sort((a,b)=>(b.s.rmw+b.s.bmw)-(a.s.rmw+a.s.bmw)||b.p.mw-a.p.mw);
   const evs=EV.filter(e=>e.country===c).slice(0,4);
-  $('body').innerHTML=factsHTML(c,y)+
+  $('body').innerHTML=factsHTML(c,y)+`<a class="xbtn" href="/explore#c=${encodeURIComponent(c)}">Explore ${esc({USA:'US',UK:'UK',UAE:'UAE'}[c]||c)} reactors →</a>`+
    (evs.length&&y===NOW?`<div class="sec"><span class="cap">Latest here</span></div><ul class="feed">${evs.map(e=>`<li><button data-k="${esc(e.plant+'|'+e.country)}"><span class="d">${day(e.date)}</span><i style="background:${KCOL[e.kind]}"></i><span class="t">${esc((e.plant+' '+e.unit).trim())} ${KIND[e.kind]}</span></button></li>`).join('')}</ul>`:'')+
    `<details class="pl"><summary class="cap" style="cursor:pointer">Plants (${pls.length})</summary><ul class="list">${pls.map(o=>`<li><button data-k="${esc(o.p.key)}">${esc(o.p.name)}<small>${summary(o.s)}</small></button><span class="v">${o.s.rmw+o.s.bmw?fmt(Math.round(o.s.rmw+o.s.bmw))+' MW':''}</span></li>`).join('')}</ul></details>`;
   $('body').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>select({type:'plant',key:b.dataset.k,country:c}));

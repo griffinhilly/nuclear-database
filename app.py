@@ -490,13 +490,13 @@ def home():
 
 @app.route('/explore')
 def explore():
-    """The full dashboard and reactor table for expert users."""
-    return render_template('index.html', lineage=lineage_counts())
+    """Table builder: choose countries, filters and variables (data from /api/explore)."""
+    return render_template('explore.html', updated=last_updated_day())
 
 @app.route('/dashboard')
 def dashboard():
-    """Old address of the dashboard."""
-    return redirect('/explore', code=301)
+    """The previous homepage dashboard and table (no longer linked; kept while the new pages settle)."""
+    return render_template('index.html', lineage=lineage_counts())
 
 
 # =============================================================================
@@ -662,6 +662,75 @@ def front_payload():
     }
     _front_cache['front'] = payload
     return payload
+
+
+EXPLORE_STATUS = {'Operational': 'Running', 'Under Construction': 'Being built',
+                  'Suspended': 'Suspended', 'Shutdown': 'Closed'}
+
+
+def explore_payload():
+    """One row per reactor with every variable the table builder offers. Design-series fields come
+    from design_series_specs / design_series_info and are the same for every unit of a design."""
+    if 'explore' in _front_cache:
+        return _front_cache['explore']
+    rows = query_db("""
+        SELECT r.id, r.plant_name, r.unit_number, co.name AS country, r.state_province, r.site_location,
+               r.latitude, r.longitude, r.pris_id, r.status, t.code AS tech, m.name AS model, r.design_series,
+               dl.name AS lineage, dsi.generation_label, dsi.predecessor, dsi.typical_capacity_mwe,
+               r.containment_type, rd.cooling_type, s.name AS supplier, rd.constructor, rd.architect_engineer,
+               rd.turbine_supplier, rd.pressure_vessel_manufacturer, r.decommissioning_company, r.owner, r.operator,
+               r.thermal_capacity_mw, r.gross_capacity_mw, r.net_capacity_mw, r.reference_power_mw,
+               r.construction_start, r.first_criticality, r.grid_connection, r.commercial_operation,
+               r.suspended_since, r.permanent_shutdown, r.licensed_until, r.planned_retirement,
+               r.planned_retirement_basis, r.expected_operation, r.commissioning_milestone, r.lifetime_load_factor,
+               ds.fuel_type, ds.enrichment_pct, ds.average_burnup_mwd_per_t, ds.moderator, ds.coolant,
+               ds.number_of_coolant_loops, ds.operating_pressure_bar, ds.inlet_temperature_c, ds.outlet_temperature_c,
+               ds.core_height_m, ds.core_diameter_m, ds.number_of_fuel_assemblies, ds.fuel_assembly_type,
+               ds.number_of_control_elements, ds.number_of_steam_generators, ds.number_of_turbines,
+               ds.turbine_speed_rpm, ds.live_steam_pressure_bar, ds.low_pressure_sections,
+               ROUND((JULIANDAY(r.grid_connection) - JULIANDAY(r.construction_start)) / 365.25, 1) AS build_years,
+               CASE WHEN r.status IN ('Operational', 'Suspended') THEN ROUND({age}, 1) END AS age
+        FROM reactors r JOIN countries co ON co.id = r.country_id
+        LEFT JOIN technologies t ON t.id = r.technology_id LEFT JOIN models m ON m.id = r.model_id
+        LEFT JOIN suppliers s ON s.id = r.supplier_id LEFT JOIN reactor_details rd ON rd.reactor_id = r.id
+        LEFT JOIN design_series_info dsi ON dsi.design_series = r.design_series
+        LEFT JOIN design_lineages dl ON dl.id = dsi.lineage_id
+        LEFT JOIN design_series_specs ds ON ds.design_series = r.design_series
+        ORDER BY co.name, r.plant_name, r.unit_number""".replace('{age}', AGE_SQL))
+    perf = {x['id']: x for x in query_db(f"""
+        SELECT r.id, ROUND({CAPACITY_FACTOR_WEIGHTED_SQL}, 1) AS cf_life,
+               ROUND(SUM(g.electricity_gwh) / 1000.0, 1) AS twh_life
+        FROM generation_annual g JOIN reactors r ON r.id = g.reactor_id GROUP BY r.id""")}
+    last_year = query_db("SELECT MAX(year) AS y FROM generation_annual")[0]['y']
+    last = {x['id']: x for x in query_db(f"""
+        SELECT r.id, ROUND({CAPACITY_FACTOR_SQL}, 1) AS cf, ROUND(g.electricity_gwh, 0) AS gwh
+        FROM generation_annual g JOIN reactors r ON r.id = g.reactor_id WHERE g.year = ?""", (last_year,))}
+    chg = {x['reactor_id']: x for x in query_db("""
+        SELECT reactor_id, COUNT(*) - 1 AS n,
+               (SELECT c2.gross_capacity_mw FROM capacity_changes c2 WHERE c2.reactor_id = c1.reactor_id
+                ORDER BY c2.effective_date LIMIT 1) AS orig
+        FROM capacity_changes c1 GROUP BY reactor_id""")}
+    out = []
+    for r in rows:
+        r['name'] = f"{r['plant_name']} {r['unit_number'] or ''}".strip()
+        r['status'] = EXPLORE_STATUS.get(r['status'], r['status'])
+        p, l, c = perf.get(r['id'], {}), last.get(r['id'], {}), chg.get(r['id'], {})
+        r.update(cf_life=p.get('cf_life'), twh_life=p.get('twh_life'), cf_last=l.get('cf'), gwh_last=l.get('gwh'),
+                 uprates=c.get('n') or None, orig_gross=c.get('orig'))
+        out.append(r)
+    cols = list(out[0].keys())
+    payload = {'cols': cols, 'rows': [[r[k] for k in cols] for r in out], 'last_year': last_year,
+               'updated': last_updated_day()}
+    _front_cache['explore'] = payload
+    return payload
+
+
+@app.route('/api/explore')
+def explore_data():
+    """Data for the table builder at /explore."""
+    resp = jsonify(explore_payload())
+    resp.headers['Cache-Control'] = 'public, max-age=3600'
+    return resp
 
 
 @app.route('/api/front')

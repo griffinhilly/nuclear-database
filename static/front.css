@@ -235,3 +235,5 @@ body.page{height:auto;background:#F4F4F4;color:#474853}
 .reg-correct-actions .primary{background:#1E2C5B;border-color:#1E2C5B}
 .flist li.static button{grid-template-columns:auto minmax(0,1fr) 14px}
 .flist li.static .v{white-space:normal;line-height:1.35}
+
+.xbtn{display:block;margin-top:18px;padding:12px 14px;border:1px solid var(--y);color:var(--ink);text-decoration:none;font-family:var(--fm);font-size:12px;text-transform:uppercase;letter-spacing:.16em;text-align:center}.xbtn:hover{background:var(--y)}
