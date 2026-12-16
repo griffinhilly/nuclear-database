@@ -527,13 +527,12 @@ def check_reactor_payloads(R, c, q):
             no_specs.append(rid)
     R.check("C8 every reactor detail payload has the fields the page renders", not bad,
             f"{len(ids)} reactors; problems: {short(bad)}")
-    # The details card and the specs card share specRow(): it must be defined at script top level,
-    # not inside the design-specs block (finding 1: 28 pages showed "Reactor not found").
-    html = (TEMPLATES / "reactor_detail.html").read_text(encoding="utf-8")
-    fa = re.search(r"^( *)function formatAge\(", html, re.M)
-    sr = re.search(r"^( *)function specRow\(", html, re.M)
-    R.check("C8 reactor page: specRow() is defined at script top level", bool(fa and sr and fa.group(1) == sr.group(1)),
-            f"{len(no_specs)} reactors have details but no design_series_specs row (they need the shared helper)")
+    # Reactor details (supply chain, cooling) must render even when the design has no specs row
+    # (finding 1: 28 pages once showed "Reactor not found"). The page script reads the two separately.
+    js = (ROOT / "static" / "front.js").read_text(encoding="utf-8")
+    ok = "RD=A.reactor_details||{}" in js and "DS=A.design_specs||{}" in js
+    R.check("C8 reactor page: details render without design specs", ok,
+            f"{len(no_specs)} reactors have details but no design_series_specs row")
     sample = [66, 741, 1] + no_specs[:5]
     for status in ("Operational", "Under Construction", "Suspended", "Shutdown"):
         row = q("SELECT MIN(id) FROM reactors WHERE status = ?", (status,))
