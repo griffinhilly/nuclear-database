@@ -142,6 +142,7 @@ function flyPlant(p){flyTo([[p.x-6,p.y-6],[p.x+6,p.y+6]],T.k>14?T.k:14)}
 
 
 /* ---------- country facts ---------- */
+const possessive=c=>{const n={USA:'the US',UK:'the UK',UAE:'the UAE',Netherlands:'the Netherlands','Czech Republic':'the Czech Republic'}[c]||c;return n.endsWith('s')?n+"'":n+"'s"};
 const CS={};
 function countrySeries(c){if(CS[c])return CS[c];const rs=c==='_world'?R:R.filter(r=>r.country===c),F=FL[c]||{},o={rs,years:[]};
  for(let yy=1954;yy<=NOW;yy++){const a=F[yy],v={y:yy};FF.forEach((k,i)=>v[k]=a?a[i]:0);if(!a)v.age=null;
@@ -270,11 +271,10 @@ function render(){
    const rd=$('btrd');if(rd)$('body').querySelectorAll('circle[data-t]').forEach(el=>{el.onpointerenter=()=>{rd.textContent=el.dataset.t};});
    return}
   crumb([['World',()=>select({type:'world'})],[c]]);$('title').textContent=Nice(c);$('lede').style.display='none';
-  const pls=PL.filter(p=>p.country===c).map(p=>({p,s:plantState(p,y)})).filter(o=>o.s.units.length).sort((a,b)=>(b.s.rmw+b.s.bmw)-(a.s.rmw+a.s.bmw)||b.p.mw-a.p.mw);
   const evs=EV.filter(e=>e.country===c).slice(0,4);
-  $('body').innerHTML=factsHTML(c,y)+`<a class="xbtn" href="/explore#c=${encodeURIComponent(c)}">Explore ${esc({USA:'US',UK:'UK',UAE:'UAE'}[c]||c)} reactors →</a>`+
+  $('body').innerHTML=factsHTML(c,y)+`<a class="xbtn" href="/explore#c=${encodeURIComponent(c)}">Explore ${esc(possessive(c))} reactors →</a>`+
    (evs.length&&y===NOW?`<div class="sec"><span class="cap">Latest here</span></div><ul class="feed">${evs.map(e=>`<li><button data-k="${esc(e.plant+'|'+e.country)}"><span class="d">${day(e.date)}</span><i style="background:${KCOL[e.kind]}"></i><span class="t">${esc((e.plant+' '+e.unit).trim())} ${KIND[e.kind]}</span></button></li>`).join('')}</ul>`:'')+
-   `<details class="pl"><summary class="cap" style="cursor:pointer">Plants (${pls.length})</summary><ul class="list">${pls.map(o=>`<li><button data-k="${esc(o.p.key)}">${esc(o.p.name)}<small>${summary(o.s)}</small></button><span class="v">${o.s.rmw+o.s.bmw?fmt(Math.round(o.s.rmw+o.s.bmw))+' MW':''}</span></li>`).join('')}</ul></details>`;
+   ``;
   $('body').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>select({type:'plant',key:b.dataset.k,country:c}));
   $('body').querySelectorAll('[data-m]').forEach(b=>{const go=()=>{sel={type:'country',country:c,metric:b.dataset.m};render();$('body').scrollTop=0};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter')go()}});
  }else{
