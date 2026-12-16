@@ -195,7 +195,7 @@ footer div{padding:0 16px}
 [data-v=c] .stats .cap{color:#474853}
 [data-v=c] footer{background:#1E2C5B;color:#C5D7E7;border-top:1px solid #36457C}[data-v=c] footer div+div{border-color:#1E2C5B}
 [data-v=c] header{background:#fff}
-[data-v=c]{--sea:#1E2C5B;--mland:#36457C;--mborder:#4E5C91;--msel:#46579A;--mselb:#C5D7E7}
+[data-v=c]{--sea:#C5D7E7;--mland:#1E2C5B;--mborder:#3A4A80;--msel:#36457C;--mselb:#FFBF00}
 
 
 /* ---------- full pages (country) ---------- */
