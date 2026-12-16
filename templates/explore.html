@@ -84,6 +84,7 @@ footer{display:flex;justify-content:space-between;padding:12px 16px;background:v
  <div class="crumb cap"><a href="/">World</a> / <span style="color:var(--ink)">Explore reactors</span></div>
  <h1>Explore reactors</h1>
  <div class="panel">
+  <div class="row" id="dsrow" hidden><span class="cap">Design</span><div class="chips" id="dsc"></div></div>
   <div class="row"><span class="cap">Countries</span><div class="chips" id="countries"></div></div>
   <div class="row"><span class="cap">Status</span><div class="chips" id="status"></div></div>
   <div class="row"><span class="cap">Type</span><div class="chips" id="types"></div></div>
@@ -129,12 +130,12 @@ const STATUS=[['Running','background:#FFBF00'],['Being built','border:2px solid 
 const SW=Object.fromEntries(STATUS);
 let R=[],COUNTRIES=[];
 // state (kept in the address so a table can be shared)
-const S={c:['USA'],s:STATUS.map(x=>x[0]),t:[],by:'r',cols:BASE.slice(),sort:'name',dir:1};
-function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(h.has('c'))S.c=h.get('c')?h.get('c').split(','):[];if(h.has('s'))S.s=h.get('s').split(',').filter(Boolean);if(h.has('t'))S.t=h.get('t').split(',').filter(Boolean);if(h.has('by'))S.by=h.get('by');if(h.has('cols'))S.cols=h.get('cols').split(',').filter(k=>VK[k]);if(h.has('sort'))S.sort=h.get('sort')}
-function writeHash(){const h=new URLSearchParams({c:S.c.join(','),s:S.s.join(','),t:S.t.join(','),by:S.by,cols:S.cols.join(','),sort:S.sort});history.replaceState(null,'','#'+h.toString())}
+const S={c:['USA'],s:STATUS.map(x=>x[0]),t:[],ds:[],by:'r',cols:BASE.slice(),sort:'name',dir:1};
+function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(h.has('ds'))S.ds=h.get('ds').split(',').filter(Boolean);if(h.has('c'))S.c=h.get('c')?h.get('c').split(','):[];else if(S.ds.length)S.c=[];if(h.has('s'))S.s=h.get('s').split(',').filter(Boolean);if(h.has('t'))S.t=h.get('t').split(',').filter(Boolean);if(h.has('by'))S.by=h.get('by');if(h.has('cols'))S.cols=h.get('cols').split(',').filter(k=>VK[k]);if(h.has('sort'))S.sort=h.get('sort')}
+function writeHash(){const h=new URLSearchParams({c:S.c.join(','),ds:S.ds.join(','),s:S.s.join(','),t:S.t.join(','),by:S.by,cols:S.cols.join(','),sort:S.sort});history.replaceState(null,'','#'+h.toString())}
 fetch('/api/explore').then(r=>r.json()).then(D=>{V.forEach(v=>{if(v.k==='cf_last')v.l=`Capacity factor ${D.last_year} (%)`;if(v.k==='gwh_last')v.l=`Generation ${D.last_year} (GWh)`});R=D.rows.map(a=>Object.fromEntries(D.cols.map((k,i)=>[k,a[i]])));COUNTRIES=[...new Set(R.map(r=>r.country))].sort();readHash();draw()});
 
-const filtered=()=>R.filter(r=>(!S.c.length||S.c.includes(r.country))&&S.s.includes(r.status)&&(!S.t.length||S.t.includes(r.tech)));
+const filtered=()=>R.filter(r=>(!S.ds.length||S.ds.includes(r.design_series))&&(!S.c.length||S.c.includes(r.country))&&S.s.includes(r.status)&&(!S.t.length||S.t.includes(r.tech)));
 function rollup(rs){const g=new Map();rs.forEach(r=>{const k=r.plant_name+'|'+r.country;if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
  return [...g.values()].map(us=>{const o={name:us[0].plant_name,_units:us.length,_plant:true};
   V.forEach(v=>{if(v.k==='name')return;const vals=us.map(u=>u[v.k]).filter(x=>x!=null&&x!=='');
@@ -146,6 +147,9 @@ function rollup(rs){const g=new Map();rs.forEach(r=>{const k=r.plant_name+'|'+r.
    o[v.k]=[...new Set(vals)].join(', ')});return o})}
 
 function draw(){writeHash();const rs=filtered(),rows=S.by==='p'?rollup(rs):rs.map(r=>Object.assign({_st:r.status},r));
+ // design filter (from a reactor page's design family tree)
+ $('dsrow').hidden=!S.ds.length;$('dsc').innerHTML=S.ds.map(d=>`<span class="chip on">${esc(d)}<button class="x" data-rds="${esc(d)}" aria-label="Remove ${esc(d)}">×</button></span>`).join('');
+ $('dsc').querySelectorAll('[data-rds]').forEach(b=>b.onclick=()=>{S.ds=S.ds.filter(d=>d!==b.dataset.rds);draw()});
  // countries
  $('countries').innerHTML=(S.c.length?S.c.map(c=>`<span class="chip on">${esc(c)}<button class="x" data-rc="${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join(''):`<span class="chip on">All countries</span>`)+
   `<span class="cselect"><input id="cadd" list="clist" placeholder="+ Add a country"><datalist id="clist">${COUNTRIES.filter(c=>!S.c.includes(c)).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></span>`+
@@ -154,7 +158,7 @@ function draw(){writeHash();const rs=filtered(),rows=S.by==='p'?rollup(rs):rs.ma
  const ca=$('cadd');ca.onchange=()=>{if(COUNTRIES.includes(ca.value)&&!S.c.includes(ca.value)){S.c.push(ca.value);draw()}};
  if($('call'))$('call').onclick=()=>{S.c=[];draw()};
  // status, types (counts reflect the other filters)
- const base=R.filter(r=>!S.c.length||S.c.includes(r.country));
+ const base=R.filter(r=>(!S.ds.length||S.ds.includes(r.design_series))&&(!S.c.length||S.c.includes(r.country)));
  $('status').innerHTML=STATUS.map(([s,sw])=>`<button class="chip" aria-pressed="${S.s.includes(s)}" data-s="${s}"><i style="${sw}"></i>${s} <span style="opacity:.7">${base.filter(r=>r.status===s).length}</span></button>`).join('');
  $('status').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s;S.s=S.s.includes(s)?S.s.filter(x=>x!==s):[...S.s,s];draw()});
  const types=[...new Set(base.map(r=>r.tech).filter(Boolean))].sort((a,b)=>base.filter(r=>r.tech===b).length-base.filter(r=>r.tech===a).length);

@@ -38,6 +38,7 @@ Promise.all([fetch('/api/front').then(r=>r.json()),fetch(FRONT.topo).then(r=>r.j
  features=topojson.feature(topo,topo.objects.countries).features.filter(f=>f.properties.name!=='Antarctica');
  features.forEach(f=>byName.set(f.properties.name,f));
  if(FRONT.page==='plant'){plantPage(FRONT.plant);return}
+ if(FRONT.page==='reactor'){reactorPage(FRONT.reactor);return}
  $('loading').remove();setup();
 });
 
@@ -368,5 +369,60 @@ function plantMap(name,c){const el=$('cp-map');if(!el)return;const W=el.clientWi
  ${near.map(p=>{const s=plantState(p,NOW),k=s.run?'run':s.build?'build':s.susp?'susp':'closed',[x,y_]=pr([p.lon,p.lat]),isMe=p===me,rad=Math.max(isMe?6:3,r(p.mw));
   const fill=k==='run'?C.run:k==='susp'?'#C5D7E7':'none',stroke=isMe?'#fff':k==='build'?C.build:k==='closed'?'#C5D7E7':'#1E2C5B';
   return `<a href="/plant/${encodeURIComponent(p.name)}"><circle cx="${x}" cy="${y_}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${isMe?2.5:1}" opacity="${isMe?1:.55}"><title>${esc(p.name)}: ${summary(s)}</title></circle></a>${isMe?`<text x="${x+rad+6}" y="${y_+4}" fill="#F4F4F4" font-size="13" font-weight="700">${esc(p.name)}</text>`:''}`}).join('')}</svg>`}
+
+
+/* ---------- full reactor page ---------- */
+const STATUS_LAB={Operational:['Running',C.run,1],'Under Construction':['Being built',C.build,0],Suspended:['Suspended','#C5D7E7',1],Shutdown:['Closed','#9A9BA2',0]};
+function reactorPage(id){Promise.all([fetch('/api/reactors/'+id).then(r=>r.json())]).then(([A])=>{
+ const r=A.reactor,L=A.lifetime_stats||{},G=A.generation_history||[],RD=A.reactor_details||{},DS=A.design_specs||{};
+ fetch('/api/lineages/tree?series='+encodeURIComponent(r.design_series||'')).then(x=>x.json()).then(T=>drawTree(T)).catch(()=>{$('tree').innerHTML=''});
+ const sl=STATUS_LAB[r.status]||[r.status,'#9A9BA2',1],dot=sl[2]?`background:${sl[1]}`:`border:2px solid ${sl[1]}`;
+ const yrs=(a,b)=>a&&b?(dec(b)-dec(a)).toFixed(1):null;
+ const rows=[];const add=(l,v,u,link,m)=>{if(v==null||v==='')return;rows.push({l,v,u,link,m})};
+ add('Status',`<i class="sw" style="${dot}"></i>${sl[0]}`);
+ add('Type',r.technology);add('Model',r.model);
+ add('Design series',r.design_series?esc(r.design_series):null,'',r.design_series?`/explore#ds=${encodeURIComponent(r.design_series)}&c=`:null);
+ add('Gross capacity',r.gross_capacity_mw!=null?fmt(Math.round(r.gross_capacity_mw)):null,'MW');add('Net capacity',r.net_capacity_mw!=null?fmt(Math.round(r.net_capacity_mw)):null,'MW');add('Thermal capacity',r.thermal_capacity_mw!=null?fmt(Math.round(r.thermal_capacity_mw)):null,'MWt');
+ add('Construction start',r.construction_start);add('First criticality',r.first_criticality);add('Grid connection',r.grid_connection);add('Commercial operation',r.commercial_operation);
+ add('Suspended since',r.suspended_since);add('Permanent shutdown',r.permanent_shutdown);add('Expected start-up',r.status==='Under Construction'?r.expected_operation:null);
+ add('Construction time',yrs(r.construction_start,r.grid_connection),'yrs');
+ add('Age',r.status==='Operational'&&r.age_years!=null?r.age_years.toFixed(1):null,'yrs');
+ add('Lifetime capacity factor',L.avg_capacity_factor!=null?f1(L.avg_capacity_factor):null,'%',null,'cf');
+ add('Lifetime generation',L.total_generation_twh!=null?f1(L.total_generation_twh):null,'TWh',null,'gen');
+ add('Owner',r.owner?esc(r.owner):null);add('Operator',r.operator?esc(r.operator):null);add('Reactor supplier',r.supplier?esc(r.supplier):null);
+ add('Architect-engineer',RD.architect_engineer?esc(RD.architect_engineer):null);add('Constructor',RD.constructor?esc(RD.constructor):null);add('Turbine supplier',RD.turbine_supplier?esc(RD.turbine_supplier):null);add('Pressure-vessel maker',RD.pressure_vessel_manufacturer?esc(RD.pressure_vessel_manufacturer):null);
+ add('Containment',r.containment_type?esc(r.containment_type):null);add('Cooling',RD.cooling_type?esc(RD.cooling_type):null);add('Decommissioning company',r.decommissioning_company?esc(r.decommissioning_company):null);
+ $('cp-facts').innerHTML=`<ul class="flist rfacts">${rows.map(o=>`<li class="${o.m||o.link?'':'static'}">${o.link?`<a class="row" href="${o.link}">`:`<button ${o.m?`data-m="${o.m}"`:'tabindex="-1"'}>`}<span class="l">${o.l}</span><span class="v">${o.v}${o.u?`<small>${o.u}</small>`:''}</span><span class="ch">${o.m||o.link?'›':''}</span>${o.link?'</a>':'</button>'}</li>`).join('')}</ul>`;
+ $('cp-facts').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const el=$('ch-'+b.dataset.m);if(el){el.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1400)}});
+ plantMap(r.plant_name,r.country);
+ const evs=EV.filter(e=>e.id===id);
+ $('cp-latest').innerHTML=evs.length?`<h2 class="cap">Latest</h2><ul class="feed">${evs.map(e=>`<li><a href="/reactor/${e.id}"><span class="d">${day(e.date)}</span><i style="background:${KCOL[e.kind]}"></i><span class="t">${esc((e.plant+' '+e.unit).trim())} ${KIND[e.kind]}</span></a></li>`).join('')}</ul>`:'';
+ // charts
+ CHARTS={};const cards=[],card=(cid,title,big,unit,cap,chart)=>cards.push(`<section class="cp-card" id="ch-${cid}"><span class="cap">${title}</span><div class="big">${big}<small>${unit}</small></div><span class="sub">${cap}</span>${chart}</section>`);
+ const gs=G.slice().sort((a,b)=>a.year-b.year);
+ if(gs.length){const last=gs.at(-1);card('gen','Annual generation',f1(last.electricity_gwh/1000),'TWh',String(last.year),tchart('c_gen',gs.map(g=>[g.year,g.electricity_gwh/1000]),{unit:'TWh',dec1:true}));
+  const cfs=gs.filter(g=>g.capacity_factor!=null);if(cfs.length)card('cf','Capacity factor',f1(cfs.at(-1).capacity_factor),'%',`${cfs.at(-1).year} · lifetime ${L.avg_capacity_factor!=null?f1(L.avg_capacity_factor)+'%':'–'}`,tchart('c_cf',cfs.map(g=>[g.year,g.capacity_factor]),{unit:'%',dec1:true}))}
+ const cc=(A.capacity_changes||[]).filter(c=>c.gross_capacity_mw!=null&&c.effective_date).sort((a,b)=>a.effective_date.localeCompare(b.effective_date));
+ if(cc.length>1){const pts=[];const y0=+cc[0].effective_date.slice(0,4),y1=r.permanent_shutdown?+r.permanent_shutdown.slice(0,4):NOW;let k=0;for(let yy=y0;yy<=y1;yy++){while(k+1<cc.length&&+cc[k+1].effective_date.slice(0,4)<=yy)k++;pts.push([yy,cc[k].gross_capacity_mw])}
+  card('cap','Gross capacity',fmt(Math.round(cc.at(-1).gross_capacity_mw)),'MW',`${cc.length-1} change${cc.length===2?'':'s'} since ${y0}`,tchart('c_cap',pts,{unit:'MW',y0:null}))}
+ if(cards.length){$('cp-charts').innerHTML=cards.join('');bindCharts()}else{$('ot-h').style.display='none'}
+ // design specifications (same for every unit of the design)
+ const SPEC=[['fuel_type','Fuel'],['enrichment_pct','Enrichment','%'],['average_burnup_mwd_per_t','Average burnup','MWd/t'],['moderator','Moderator'],['coolant','Coolant'],['number_of_coolant_loops','Coolant loops'],['operating_pressure_bar','Operating pressure','bar'],['inlet_temperature_c','Inlet temperature','°C'],['outlet_temperature_c','Outlet temperature','°C'],['core_height_m','Core height','m'],['core_diameter_m','Core diameter','m'],['number_of_fuel_assemblies','Fuel assemblies'],['fuel_assembly_type','Fuel assembly type'],['number_of_control_elements','Control elements'],['thermal_power_mwth','Design thermal power','MWt'],['number_of_steam_generators','Steam generators'],['number_of_turbines','Turbines'],['turbine_speed_rpm','Turbine speed','rpm'],['live_steam_pressure_bar','Live steam pressure','bar'],['low_pressure_sections','Low-pressure sections']];
+ const sp=SPEC.filter(([k])=>DS[k]!=null&&DS[k]!=='');
+ $('cp-specs').innerHTML=sp.length?`<div class="cp-h cp-th"><h2 class="cap">${esc(r.design_series)} design</h2><span class="cap">Same for every ${esc(r.design_series)} unit</span></div><div class="specs">${sp.map(([k,l,u])=>`<div><span class="cap">${l}</span><b>${typeof DS[k]==='number'?fmt(DS[k]):esc(DS[k])}${u?`<small>${u}</small>`:''}</b></div>`).join('')}</div>`:'';
+})}
+function drawTree(T){const el=$('tree'),N=T.nodes||[];if(!N.length){el.innerHTML='';return}
+ if(T.lineage)$('tree-name').textContent=[T.lineage.name,T.lineage.original_designer].filter(Boolean).join(' · ');
+ const by=new Map(N.map(n=>[n.design_series,n])),depth=n=>{let d=0,p=n.predecessor,seen=0;while(p&&by.has(p)&&seen++<20){d++;p=by.get(p).predecessor}return d};
+ N.forEach(n=>n.d=depth(n));const cols=d3.groups(N,n=>n.d).sort((a,b)=>a[0]-b[0]);
+ const avail=Math.max(600,(el.clientWidth||1100)-42),GX=34,BW=Math.max(150,Math.min(200,Math.floor((avail-(cols.length-1)*GX)/cols.length))),BH=58,GY=14,maxRows=d3.max(cols,c=>c[1].length),W=cols.length*(BW+GX)-GX+2,H=maxRows*(BH+GY)-GY+2;
+ const pos=new Map();cols.forEach(([d,ns])=>{const off=(H-(ns.length*(BH+GY)-GY))/2;ns.forEach((n,i)=>pos.set(n.design_series,[1+d*(BW+GX),off+i*(BH+GY)]))});
+ const anc=new Set();let p=T.current;while(p&&by.has(p)){anc.add(p);p=by.get(p).predecessor}
+ const links=N.filter(n=>n.predecessor&&pos.has(n.predecessor)).map(n=>{const [x1,y1]=pos.get(n.predecessor),[x2,y2]=pos.get(n.design_series),a=x1+BW,b=y1+BH/2,c=x2,e=y2+BH/2,m=(a+c)/2,on=anc.has(n.design_series);
+  return `<path d="M${a},${b} C${m},${b} ${m},${e} ${c},${e}" fill="none" stroke="${on?'#1E2C5B':'#C9CAD0'}" stroke-width="${on?2:1}"/>`}).join('');
+ const nodes=N.map(n=>{const [x,y]=pos.get(n.design_series),cur=n.design_series===T.current,onp=anc.has(n.design_series),u=n.units||0;
+  return `<a href="/explore#ds=${encodeURIComponent(n.design_series)}&c=" aria-label="Table of ${esc(n.design_series)} reactors"><g class="tn${cur?' cur':''}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${cur?'#FFBF00':'#fff'}" stroke="${onp?'#1E2C5B':'#D9D9DD'}" stroke-width="${onp?1.5:1}"/>
+   <text x="${x+12}" y="${y+23}" class="t1">${esc(n.design_series)}</text>${n.generation_label?`<text x="${x+BW-10}" y="${y+22}" class="t2" text-anchor="end">${esc(n.generation_label)}</text>`:''}<text x="${x+12}" y="${y+43}" class="t2">${u?`${u} reactor${u===1?'':'s'}${n.running?` · ${n.running} running`:''}`:'None in database'}</text></g></a>`}).join('');
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Design family tree">${links}${nodes}</svg><p class="note">Click a design to see a table of every reactor of that design.</p>`}
 
 }

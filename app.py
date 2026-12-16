@@ -1614,7 +1614,10 @@ def get_reactor(reactor_id):
 def reactor_detail_page(reactor_id):
     """Serve the reactor detail page."""
     require_found('reactor', reactor_id)
-    return render_template('reactor_detail.html', reactor_id=reactor_id)
+    r = query_db("""SELECT r.plant_name, r.unit_number, c.name AS country FROM reactors r
+                    JOIN countries c ON c.id = r.country_id WHERE r.id = ?""", (reactor_id,))[0]
+    return render_template('reactor_detail.html', reactor_id=reactor_id, plant_name=r['plant_name'],
+                           unit=r['unit_number'] or '', country_name=r['country'], updated=last_updated_day())
 
 @app.route('/plant/<plant_name>')
 def plant_detail_page(plant_name):
@@ -2952,6 +2955,33 @@ def lineages_list():
         'reactors': u,
     }
     return jsonify({'lineages': lineages, 'unclassified': unclassified})
+
+@app.route('/api/lineages/tree')
+def lineage_tree():
+    """The design family of one design series, as a tree: every series in its lineage with its
+    predecessor and how many reactors use it (running, being built). ?series=<design series>."""
+    series = request.args.get('series', '')
+    info = query_db("SELECT lineage_id FROM design_series_info WHERE design_series = ?", (series,))
+    counts = f"""
+        COUNT(r.id) AS units,
+        SUM(CASE WHEN r.status = 'Operational' THEN 1 ELSE 0 END) AS running,
+        SUM(CASE WHEN r.status = 'Under Construction' THEN 1 ELSE 0 END) AS building"""
+    if not info or info[0]['lineage_id'] is None:
+        rows = query_db(f"SELECT ? AS design_series, NULL AS predecessor, NULL AS generation_label, "
+                        f"NULL AS typical_capacity_mwe, NULL AS first_commercial_year, {counts} "
+                        f"FROM reactors r WHERE r.design_series = ?", (series, series))
+        return jsonify({'lineage': None, 'current': series, 'nodes': rows})
+    lid = info[0]['lineage_id']
+    lineage = query_db("""SELECT name, slug, origin_country, original_designer, technology_type
+                          FROM design_lineages WHERE id = ?""", (lid,))[0]
+    rows = query_db(f"""
+        SELECT d.design_series, d.predecessor, d.generation_label, d.typical_capacity_mwe,
+               d.first_commercial_year, d.generation_order, {counts}
+        FROM design_series_info d LEFT JOIN reactors r ON r.design_series = d.design_series
+        WHERE d.lineage_id = ?
+        GROUP BY d.design_series ORDER BY d.generation_order, d.first_commercial_year, d.design_series""", (lid,))
+    return jsonify({'lineage': lineage, 'current': series, 'nodes': rows})
+
 
 @app.route('/api/lineages/<slug>/detail')
 @require_api_key('free')
