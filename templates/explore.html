@@ -128,10 +128,10 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 const fmt=new Intl.NumberFormat('en'),SITE='';
 // variable catalogue: key, label, group, kind (t text, n number, d date), design (per design series)
 const V=[
- ['name','Reactor','Basics','t'],['country','Country','Basics','t'],['status','Status','Basics','t'],['tech','Type','Basics','t'],['gross_capacity_mw','Gross capacity (MW)','Basics','n'],['grid_connection','Grid connection','Basics','d'],
+ ['name','Reactor','Basics','t'],['country','Country','Basics','t'],['status','Status','Basics','t'],['tech','Type','Basics','t'],['net_capacity_mw','Net capacity (MW)','Basics','n'],['grid_connection','Grid connection','Basics','d'],
  ['state_province','State or province','Location','t'],['site_location','Site','Location','t'],['latitude','Latitude','Location','n'],['longitude','Longitude','Location','n'],['pris_id','IAEA PRIS ID','Location','n'],
  ['construction_start','Construction start','Dates','d'],['first_criticality','First criticality','Dates','d'],['commercial_operation','Commercial operation','Dates','d'],['suspended_since','Suspended since','Dates','d'],['permanent_shutdown','Permanent shutdown','Dates','d'],['licensed_until','Licensed until','Dates','d'],['planned_retirement','Planned retirement','Dates','t'],['planned_retirement_basis','Retirement basis','Dates','t'],['expected_operation','Expected start-up','Dates','t'],['commissioning_milestone','Commissioning milestone','Dates','t'],
- ['thermal_capacity_mw','Thermal capacity (MWt)','Capacity','n'],['net_capacity_mw','Net capacity (MW)','Capacity','n'],['reference_power_mw','Reference power (MW)','Capacity','n'],['orig_gross','Original gross capacity (MW)','Capacity','n'],['uprates','Capacity changes','Capacity','n'],
+ ['thermal_capacity_mw','Licensed thermal capacity (MWt)','Capacity','n'],['gross_capacity_mw','Gross capacity (MW)','Capacity','n'],['reference_power_mw','Reference power (MW)','Capacity','n'],['orig_gross','Original gross capacity (MW)','Capacity','n'],['uprates','Capacity changes','Capacity','n'],
  ['model','Model','Design','t'],['design_series','Design series','Design','t'],['lineage','Design family','Design','t'],['generation_label','Generation','Design','t',1],['predecessor','Predecessor design','Design','t',1],['typical_capacity_mwe','Typical series size (MWe)','Design','n',1],['containment_type','Containment','Design','t'],['cooling_type','Cooling','Design','t'],
  ['fuel_type','Fuel','Reactor core','t',1],['enrichment_pct','Enrichment (%)','Reactor core','n',1],['average_burnup_mwd_per_t','Average burnup (MWd/t)','Reactor core','n',1],['moderator','Moderator','Reactor core','t',1],['coolant','Coolant','Reactor core','t',1],['number_of_coolant_loops','Coolant loops','Reactor core','n',1],['operating_pressure_bar','Operating pressure (bar)','Reactor core','n',1],['inlet_temperature_c','Inlet temperature (°C)','Reactor core','n',1],['outlet_temperature_c','Outlet temperature (°C)','Reactor core','n',1],['core_height_m','Core height (m)','Reactor core','n',1],['core_diameter_m','Core diameter (m)','Reactor core','n',1],['number_of_fuel_assemblies','Fuel assemblies','Reactor core','n',1],['fuel_assembly_type','Fuel assembly type','Reactor core','t',1],['number_of_control_elements','Control elements','Reactor core','n',1],
  ['number_of_steam_generators','Steam generators','Steam and turbine','n',1],['number_of_turbines','Turbines','Steam and turbine','n',1],['turbine_speed_rpm','Turbine speed (rpm)','Steam and turbine','n',1],['live_steam_pressure_bar','Live steam pressure (bar)','Steam and turbine','n',1],['low_pressure_sections','Low-pressure sections','Steam and turbine','n',1],
@@ -142,7 +142,7 @@ const V=[
 ].map(a=>({k:a[0],l:a[1],g:a[2],kind:a[3],design:!!a[4]}));
 const VK=Object.fromEntries(V.map(v=>[v.k,v]));
 const GROUPS=[...new Set(V.map(v=>v.g))];
-const BASE=['name','status','tech','gross_capacity_mw','grid_connection','country'];
+const BASE=['name','status','tech','net_capacity_mw','grid_connection','country'];
 const STATUS=[['Running','background:#FFBF00'],['Being built','border:2px solid #DF6336'],['Suspended','background:#9DC1A3;border:1px solid #6E9A76'],['Closed','border:1px solid #9A9BA2']];
 const SW=Object.fromEntries(STATUS);
 let R=[],COUNTRIES=[];

@@ -163,7 +163,7 @@ const MET={
 function factsHTML(c,y){const o=countrySeries(c),v=o.years[y-1954];
  const rows=[['run','Running',`background:${C.run}`],['build','Being built',`border:2px solid ${C.build}`],['susp','Suspended','background:#9DC1A3;border:1px solid #6E9A76'],['closed','Closed','border:1px solid #9A9BA2']]
   .filter(([k])=>k!=='susp'||v.susp||o.years.some(x=>x.susp));
- let h=`<div class="facts"><table class="ftab"><thead><tr><th>${y===NOW?'Today':'End of '+y}</th><th>Reactors</th><th>GW</th></tr></thead><tbody>${rows.map(([k,l,sw])=>`<tr class="go" data-m="${k}" tabindex="0"><td class="k"><i style="${sw}"></i>${l}</td><td class="n">${v[k]}</td><td class="n">${v[k+'mw']?gw(v[k+'mw']):0}</td></tr>`).join('')}</tbody></table></div>`;
+ let h=`<div class="facts"><table class="ftab"><thead><tr><th>${y===NOW?'Today':'End of '+y}</th><th>Reactors</th><th>Net GW</th></tr></thead><tbody>${rows.map(([k,l,sw])=>`<tr class="go" data-m="${k}" tabindex="0"><td class="k"><i style="${sw}"></i>${l}</td><td class="n">${v[k]}</td><td class="n">${v[k+'mw']?gw(v[k+'mw']):0}</td></tr>`).join('')}</tbody></table></div>`;
  const [cf,cfy]=perfY(c,'cf',y),[tw,twy]=perfY(c,'twh',y),[sh,shy]=perfY(c,'share',y),mb=medBuild(o,y);
  const it=[];
  if(cf!=null)it.push(['cf','Fleet capacity factor',`Capacity-weighted, ${cfy}`,f1(cf),'%']);
@@ -196,16 +196,20 @@ function bindCharts(){for(const [id,c] of Object.entries(CHARTS)){const el=docum
  svg.onpointermove=e=>{const b=svg.getBoundingClientRect(),xx=(e.clientX-b.left)*352/b.width,yv=Math.round(c.x.invert(xx));show(c.ser.find(d=>d[0]===yv)||null)};
  svg.onpointerleave=()=>{show(cur||null);svg.querySelector('.hx').setAttribute('visibility','hidden');svg.querySelector('.hc').setAttribute('visibility','hidden')}}}
 
+let cfActiveOnly=false;
+const SHOW_CF_TOGGLE=new URLSearchParams(location.search).has('cf_toggle');
 function metricHTML(c,m,y){const o=countrySeries(c),M=MET[m];CHARTS={};let h=`<button class="back" data-back>← ${c==='_world'?'World':esc(Nice(c))} facts</button><div class="mhead">`;
  const since=o.years.findIndex(v=>v.run||v.build||v.susp||v.closed),Y0=1954+Math.max(0,since);
  if(['run','build','susp','closed'].includes(m)){const v=o.years[y-1954];
   h+=`<div class="big">${M.g(v)}</div><span class="cap">${M.t}, ${y===NOW?'today':'end of '+y}</span></div>`;
   h+=tchart('c1',o.years.filter(v=>v.y>=Y0).map(v=>[v.y,M.g(v)]),{unit:'reactors'});
-  h+=`<div class="mhead"><div class="big">${gw(M.g2(v)*1000)}<small>GW</small></div><span class="cap">${M.t2}</span></div>`+tchart('c2',o.years.filter(v=>v.y>=Y0).map(v=>[v.y,M.g2(v)]),{unit:'GW',dec1:true});
- }else if(['cf','twh','share'].includes(m)){const P=(PERF[c]||{})[m]||{},ks=Object.keys(P).map(Number).sort((a,b)=>a-b),[val,vy]=perfY(c,m,y);
-  h+=`<div class="big">${f1(val)}<small>${M.u}</small></div><span class="cap">${M.t}, ${vy}</span></div>`+tchart('c1',ks.map(k=>[k,P[k]]),{unit:M.u,dec1:true});
-  if(m==='cf')h+=`<p class="note">Capacity-weighted: total net generation divided by what the running reactors could have produced at full net capacity, so larger reactors count in proportion to their size. Each reactor counts only for the time it was in operation that year. Suspended reactors are left out. Source: IAEA PRIS generation data (EIA for some US years). Draft method, to be confirmed.</p>`;
-  else h+=`<p class="note">Source: Ember and Energy Institute Statistical Review, via Our World in Data. Reported figures to ${ks.at(-1)}.</p>`;
+  h+=`<div class="mhead"><div class="big">${gw(M.g2(v)*1000)}<small>GW</small></div><span class="cap">${M.t2} (net)</span></div>`+tchart('c2',o.years.filter(v=>v.y>=Y0).map(v=>[v.y,M.g2(v)]),{unit:'GW',dec1:true});
+ }else if(['cf','twh','share'].includes(m)){const mk=(m==='cf'&&cfActiveOnly)?'cf_active':m,P=(PERF[c]||{})[mk]||{},ks=Object.keys(P).map(Number).sort((a,b)=>a-b),[val,vy]=perfY(c,mk,y);
+  h+=`<div class="big">${f1(val)}<small>${M.u}</small></div><span class="cap">${M.t}${m==='cf'&&cfActiveOnly?' (generating units only)':''}, ${vy}</span></div>`;
+  if(m==='cf'&&SHOW_CF_TOGGLE){h+=`<div class="cf-mode" style="display:flex;gap:6px;margin:8px 0"><button type="button" data-cfm="0" style="font:inherit;font-size:12px;padding:4px 8px;border-radius:4px;border:1px solid var(--rule);cursor:pointer;background:${cfActiveOnly?'transparent':'var(--ink)'};color:${cfActiveOnly?'var(--ink)':'var(--bg)'}">All operating units (PRIS)</button><button type="button" data-cfm="1" style="font:inherit;font-size:12px;padding:4px 8px;border-radius:4px;border:1px solid var(--rule);cursor:pointer;background:${cfActiveOnly?'var(--ink)':'transparent'};color:${cfActiveOnly?'var(--bg)':'var(--ink)'}">Generating units only</button></div>`}
+  h+=tchart('c1',ks.map(k=>[k,P[k]]),{unit:M.u,dec1:true});
+  if(m==='cf')h+=`<p class="note">Capacity-weighted: total net generation divided by what the running reactors could have produced at their net rating in effect that year (IAEA PRIS Reference Unit Power). Counting starts after commercial operation; full idle years count as 0% (IAEA PRIS convention). Small values above 100% can occur in cold cooling-water conditions. Source: IAEA PRIS (EIA-923 for some US years).</p>`;
+  else h+=`<p class="note">${m==='twh'?'Gross generation. ':''}Source: Ember and Energy Institute Statistical Review, via Our World in Data. Reported figures to ${ks.at(-1)}.</p>`;
  }else if(m==='age'){const v=o.years[y-1954];
   h+=`<div class="big">${v.age!=null?v.age.toFixed(1):'–'}<small>years</small></div><span class="cap">Average age of running reactors (capacity-weighted), ${y===NOW?'today':'end of '+y}</span></div>`+tchart('c1',o.years.filter(x=>x.age!=null&&x.run).map(x=>[x.y,x.age]),{unit:'years',dec1:true});
   const bands=[0,10,20,30,40,50],cnt=v.bands,mx=d3.max(cnt)||1;
@@ -253,6 +257,7 @@ function render(){
  const y=year;
  if(sel.type==='world'&&sel.metric){crumb([['World',()=>select({type:'world'})],[MET[sel.metric].t]]);$('title').textContent='The Global Nuclear Database';$('lede').style.display='none';
   $('body').innerHTML=metricHTML('_world',sel.metric,y);bindCharts();$('body').querySelector('[data-back]').onclick=()=>{sel={type:'world'};render()};
+  $('body').querySelectorAll('[data-cfm]').forEach(b=>b.onclick=()=>{cfActiveOnly=b.dataset.cfm==='1';render()});
   const rd=$('btrd');if(rd)$('body').querySelectorAll('circle[data-t]').forEach(el=>{el.onpointerenter=()=>{rd.textContent=el.dataset.t};});return}
  if(sel.type==='world'){
   crumb([]);$('title').textContent='The Global Nuclear Database';$('lede').style.display='';
@@ -269,6 +274,7 @@ function render(){
   if(sel.metric){crumb([['World',()=>select({type:'world'})],[c,()=>select({type:'country',country:c})],[MET[sel.metric].t]]);$('title').textContent=Nice(c);$('lede').style.display='none';
    $('body').innerHTML=metricHTML(c,sel.metric,y);bindCharts();
    $('body').querySelector('[data-back]').onclick=()=>{sel={type:'country',country:c};render()};
+   $('body').querySelectorAll('[data-cfm]').forEach(b=>b.onclick=()=>{cfActiveOnly=b.dataset.cfm==='1';render()});
    const rd=$('btrd');if(rd)$('body').querySelectorAll('circle[data-t]').forEach(el=>{el.onpointerenter=()=>{rd.textContent=el.dataset.t};});
    return}
   crumb([['World',()=>select({type:'world'})],[c]]);$('title').textContent=Nice(c);$('lede').style.display='none';
@@ -329,7 +335,7 @@ function plantPage(name){fetch('/api/plants/'+encodeURIComponent(name)).then(r=>
  const cfYears=Object.keys(cfY).map(Number).sort((a,b)=>a-b),cfLast=cfYears.length?cfYears.at(-1):null;
  const rows=[['run','Running',`background:${C.run}`],['build','Being built',`border:2px solid ${C.build}`],['susp','Suspended','background:#9DC1A3;border:1px solid #6E9A76'],['closed','Closed','border:1px solid #9A9BA2']].filter(([k])=>v[k]||(k!=='susp'&&k!=='build'));
  const one=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
- let h=`<div class="facts"><table class="ftab"><thead><tr><th>Today</th><th>Units</th><th>MW</th></tr></thead><tbody>${rows.map(([k,l,sw])=>`<tr><td class="k"><i style="${sw}"></i>${l}</td><td class="n">${v[k]}</td><td class="n">${v[k+'mw']?fmt(Math.round(v[k+'mw'])):0}</td></tr>`).join('')}</tbody></table></div><ul class="flist">`;
+ let h=`<div class="facts"><table class="ftab"><thead><tr><th>Today</th><th>Units</th><th>Net MW</th></tr></thead><tbody>${rows.map(([k,l,sw])=>`<tr><td class="k"><i style="${sw}"></i>${l}</td><td class="n">${v[k]}</td><td class="n">${v[k+'mw']?fmt(Math.round(v[k+'mw'])):0}</td></tr>`).join('')}</tbody></table></div><ul class="flist">`;
  const li=(id,l,sub,val,u)=>`<li><button data-m="${id}"><span class="l">${l}<small>${sub}</small></span><span class="v">${val}<small>${u}</small></span><span class="ch">›</span></button></li>`;
  if(cfLast)h+=li('cf','Capacity factor',`Capacity-weighted, ${cfLast}`,f1(cfY[cfLast]),'%');
  if(lastGen)h+=li('gen','Annual generation',String(lastGen.year),f1(lastGen.total_gwh/1000),'TWh');
@@ -344,8 +350,8 @@ function plantPage(name){fetch('/api/plants/'+encodeURIComponent(name)).then(r=>
  CHARTS={};const cards=[],card=(id,title,big,unit,cap,chart)=>cards.push(`<section class="cp-card" id="ch-${id}"><span class="cap">${title}</span><div class="big">${big}<small>${unit}</small></div><span class="sub">${cap}</span>${chart}</section>`);
  const first=yrs.findIndex(x=>x.run||x.build||x.susp||x.closed),ys=yrs.slice(Math.max(0,first));
  card('run','Units running',v.run,'',`Today · ${fmt(Math.round(v.runmw||0))} MW`,tchart('c_run',ys.map(x=>[x.y,x.run]),{unit:'reactors'}));
- card('run_gw','Capacity running',v.runmw>=1000?gw(v.runmw):fmt(Math.round(v.runmw||0)),v.runmw>=1000?'GW':'MW','Today, gross',tchart('c_rungw',ys.map(x=>[x.y,x.run_gw]),{unit:'GW',dec1:true}));
- if(gen.length)card('gen','Annual generation',f1(lastGen.total_gwh/1000),'TWh',String(lastGen.year),tchart('c_gen',gen.map(g=>[g.year,g.total_gwh/1000]),{unit:'TWh',dec1:true}));
+ card('run_gw','Capacity running',v.runmw>=1000?gw(v.runmw):fmt(Math.round(v.runmw||0)),v.runmw>=1000?'GW':'MW','Today, net',tchart('c_rungw',ys.map(x=>[x.y,x.run_gw]),{unit:'GW',dec1:true}));
+ if(gen.length)card('gen','Annual generation',f1(lastGen.total_gwh/1000),'TWh',`${lastGen.year}, net (PRIS)`,tchart('c_gen',gen.map(g=>[g.year,g.total_gwh/1000]),{unit:'TWh',dec1:true}));
  if(cfLast)card('cf','Capacity factor',f1(cfY[cfLast]),'%',`${cfLast}, capacity-weighted`,tchart('c_cf',cfYears.map(k=>[k,cfY[k]]),{unit:'%',dec1:true}));
  if(v.age!=null&&v.run)card('age','Average age',v.age.toFixed(1),'yrs','Today, capacity-weighted',tchart('c_age',ys.filter(x=>x.age!=null&&x.run).map(x=>[x.y,x.age]),{unit:'years',dec1:true}));
  $('cp-charts').innerHTML=cards.join('');bindCharts();
@@ -363,7 +369,7 @@ function plantPage(name){fetch('/api/plants/'+encodeURIComponent(name)).then(r=>
  const RR=Object.fromEntries(R.map(r=>[r.id,r]));
  const by=u=>{const r=RR[u.id];return r?st(r,y):null};
  const yr=(a,b)=>a&&b?(dec(b)-dec(a)).toFixed(1):'–';
- $('cp-table').innerHTML=`<thead><tr>${['Unit','Status','Type','Model','Design series','MW gross','MW net','Construction start','Grid connection','Commercial operation','Closed','Build years','Lifetime capacity factor','Lifetime TWh'].map((c_,i)=>`<th${i>=5?' class="n"':''}><button>${c_}</button></th>`).join('')}</tr></thead><tbody>${U.map(u=>{const s=by(u),L=u.lifetime_stats||{};return `<tr><td><a href="/reactor/${u.id}">${esc((u.plant_name+' '+(u.unit_number||'')).trim())}</a></td><td>${s?`<i class="sw" style="${sw[s]}"></i>${lab[s]}`:'–'}</td><td>${esc(u.technology||'–')}</td><td>${esc(u.model||'–')}</td><td>${u.design_series?`<a href="/explore#ds=${encodeURIComponent(u.design_series)}&c=">${esc(u.design_series)}</a>`:'–'}</td><td class="n">${u.gross_capacity_mw?fmt(Math.round(u.gross_capacity_mw)):'–'}</td><td class="n">${u.net_capacity_mw?fmt(Math.round(u.net_capacity_mw)):'–'}</td><td class="n">${u.construction_start||'–'}</td><td class="n">${u.grid_connection||'–'}</td><td class="n">${u.commercial_operation||'–'}</td><td class="n">${u.permanent_shutdown||'–'}</td><td class="n">${yr(u.construction_start,u.grid_connection)}</td><td class="n">${L.avg_capacity_factor!=null?f1(L.avg_capacity_factor)+'%':'–'}</td><td class="n">${L.total_twh!=null?f1(L.total_twh):'–'}</td></tr>`}).join('')}</tbody>`;
+ $('cp-table').innerHTML=`<thead><tr>${['Unit','Status','Type','Model','Design series','MW net','MW gross','Construction start','Grid connection','Commercial operation','Closed','Build years','Lifetime capacity factor','Lifetime TWh'].map((c_,i)=>`<th${i>=5?' class="n"':''}><button>${c_}</button></th>`).join('')}</tr></thead><tbody>${U.map(u=>{const s=by(u),L=u.lifetime_stats||{};return `<tr><td><a href="/reactor/${u.id}">${esc((u.plant_name+' '+(u.unit_number||'')).trim())}</a></td><td>${s?`<i class="sw" style="${sw[s]}"></i>${lab[s]}`:'–'}</td><td>${esc(u.technology||'–')}</td><td>${esc(u.model||'–')}</td><td>${u.design_series?`<a href="/explore#ds=${encodeURIComponent(u.design_series)}&c=">${esc(u.design_series)}</a>`:'–'}</td><td class="n">${u.net_capacity_mw?fmt(Math.round(u.net_capacity_mw)):'–'}</td><td class="n">${u.gross_capacity_mw?fmt(Math.round(u.gross_capacity_mw)):'–'}</td><td class="n">${u.construction_start||'–'}</td><td class="n">${u.grid_connection||'–'}</td><td class="n">${u.commercial_operation||'–'}</td><td class="n">${u.permanent_shutdown||'–'}</td><td class="n">${yr(u.construction_start,u.grid_connection)}</td><td class="n">${L.avg_capacity_factor!=null?f1(L.avg_capacity_factor)+'%':'–'}</td><td class="n">${L.total_twh!=null?f1(L.total_twh):'–'}</td></tr>`}).join('')}</tbody>`;
  $('cp-count').textContent=`${U.length} unit${U.length===1?'':'s'}`;
 })}
 function plantMap(name,c){const el=$('cp-map');if(!el)return;const W=el.clientWidth||640,H=el.clientHeight||440,f=byName.get(ALIAS[c]||c);
@@ -387,7 +393,7 @@ function reactorPage(id){Promise.all([fetch('/api/reactors/'+id).then(r=>r.json(
  add('Status',`<i class="sw" style="${dot}"></i>${sl[0]}`);
  add('Type',r.technology);add('Model',r.model);
  add('Design series',r.design_series?esc(r.design_series):null,'',r.design_series?`/explore#ds=${encodeURIComponent(r.design_series)}&c=`:null);
- add('Gross capacity',r.gross_capacity_mw!=null?fmt(Math.round(r.gross_capacity_mw)):null,'MW');add('Net capacity',r.net_capacity_mw!=null?fmt(Math.round(r.net_capacity_mw)):null,'MW');add('Thermal capacity',r.thermal_capacity_mw!=null?fmt(Math.round(r.thermal_capacity_mw)):null,'MWt');
+ add('Net capacity',r.net_capacity_mw!=null?fmt(Math.round(r.net_capacity_mw)):null,'MW');add('Gross capacity',r.gross_capacity_mw!=null?fmt(Math.round(r.gross_capacity_mw)):null,'MW');add('Licensed thermal capacity',r.thermal_capacity_mw!=null?fmt(Math.round(r.thermal_capacity_mw)):null,'MWt');
  add('Construction start',r.construction_start);add('First criticality',r.first_criticality);add('Grid connection',r.grid_connection);add('Commercial operation',r.commercial_operation);
  add('Suspended since',r.suspended_since);add('Permanent shutdown',r.permanent_shutdown);add('Expected start-up',r.status==='Under Construction'?r.expected_operation:null);
  add('Construction time',yrs(r.construction_start,r.grid_connection),'yrs');
@@ -405,11 +411,15 @@ function reactorPage(id){Promise.all([fetch('/api/reactors/'+id).then(r=>r.json(
  // charts
  CHARTS={};const cards=[],card=(cid,title,big,unit,cap,chart)=>cards.push(`<section class="cp-card" id="ch-${cid}"><span class="cap">${title}</span><div class="big">${big}<small>${unit}</small></div><span class="sub">${cap}</span>${chart}</section>`);
  const gs=G.slice().sort((a,b)=>a.year-b.year);
- if(gs.length){const last=gs.at(-1);card('gen','Annual generation',f1(last.electricity_gwh/1000),'TWh',String(last.year),tchart('c_gen',gs.map(g=>[g.year,g.electricity_gwh/1000]),{unit:'TWh',dec1:true}));
+ if(gs.length){const last=gs.at(-1);card('gen','Annual generation',f1(last.electricity_gwh/1000),'TWh',`${last.year}, net (PRIS)`,tchart('c_gen',gs.map(g=>[g.year,g.electricity_gwh/1000]),{unit:'TWh',dec1:true}));
   const cfs=gs.filter(g=>g.capacity_factor!=null);if(cfs.length)card('cf','Capacity factor',f1(cfs.at(-1).capacity_factor),'%',`${cfs.at(-1).year} · lifetime ${L.avg_capacity_factor!=null?f1(L.avg_capacity_factor)+'%':'–'}`,tchart('c_cf',cfs.map(g=>[g.year,g.capacity_factor]),{unit:'%',dec1:true}))}
- const cc=(A.capacity_changes||[]).filter(c=>c.gross_capacity_mw!=null&&c.effective_date).sort((a,b)=>a.effective_date.localeCompare(b.effective_date));
- if(cc.length>1){const pts=[];const y0=+cc[0].effective_date.slice(0,4),y1=r.permanent_shutdown?+r.permanent_shutdown.slice(0,4):NOW;let k=0;for(let yy=y0;yy<=y1;yy++){while(k+1<cc.length&&+cc[k+1].effective_date.slice(0,4)<=yy)k++;pts.push([yy,cc[k].gross_capacity_mw])}
-  card('cap','Gross capacity',fmt(Math.round(cc.at(-1).gross_capacity_mw)),'MW',`${cc.length-1} change${cc.length===2?'':'s'} since ${y0}`,tchart('c_cap',pts,{unit:'MW',y0:null}))}
+ const rpa=(A.net_capacity_history||[]).filter(c=>c.net_capacity_mw!=null).sort((a,b)=>a.year-b.year);
+ const cc=(A.capacity_changes||[]).filter(c=>c.net_capacity_mw!=null&&c.effective_date).sort((a,b)=>a.effective_date.localeCompare(b.effective_date));
+ if(rpa.length>1){const vals=rpa.map(x=>x.net_capacity_mw),mn=Math.min(...vals),mx=Math.max(...vals);
+  if(mx>mn){const pts=rpa.map(x=>[x.year,x.net_capacity_mw]);
+   card('cap','Net capacity',fmt(Math.round(r.net_capacity_mw!=null?r.net_capacity_mw:rpa.at(-1).net_capacity_mw)),'MW',`${rpa[0].year}–${rpa.at(-1).year} · range ${fmt(Math.round(mn))}–${fmt(Math.round(mx))} MW`,tchart('c_cap',pts,{unit:'MW',y0:null}))}}
+ else if(cc.length>1){const pts=[];const y0=+cc[0].effective_date.slice(0,4),y1=r.permanent_shutdown?+r.permanent_shutdown.slice(0,4):NOW;let k=0;for(let yy=y0;yy<=y1;yy++){while(k+1<cc.length&&+cc[k+1].effective_date.slice(0,4)<=yy)k++;pts.push([yy,cc[k].net_capacity_mw])}
+  card('cap','Net capacity',fmt(Math.round(cc.at(-1).net_capacity_mw)),'MW',`${cc.length-1} change${cc.length===2?'':'s'} since ${y0}`,tchart('c_cap',pts,{unit:'MW',y0:null}))}
  if(cards.length){$('cp-charts').innerHTML=cards.join('');bindCharts()}else{$('ot-h').style.display='none'}
  // design specifications (same for every unit of the design)
  const SPEC=[['fuel_type','Fuel'],['enrichment_pct','Enrichment','%'],['average_burnup_mwd_per_t','Average burnup','MWd/t'],['moderator','Moderator'],['coolant','Coolant'],['number_of_coolant_loops','Coolant loops'],['operating_pressure_bar','Operating pressure','bar'],['inlet_temperature_c','Inlet temperature','°C'],['outlet_temperature_c','Outlet temperature','°C'],['core_height_m','Core height','m'],['core_diameter_m','Core diameter','m'],['number_of_fuel_assemblies','Fuel assemblies'],['fuel_assembly_type','Fuel assembly type'],['number_of_control_elements','Control elements'],['thermal_power_mwth','Design thermal power','MWt'],['number_of_steam_generators','Steam generators'],['number_of_turbines','Turbines'],['turbine_speed_rpm','Turbine speed','rpm'],['live_steam_pressure_bar','Live steam pressure','bar'],['low_pressure_sections','Low-pressure sections']];

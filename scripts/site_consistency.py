@@ -172,8 +172,13 @@ def affected_surfaces(sql_text):
 # Conflicts researched on 2026-10-14 where no source settles the value (audit/capacity_conflicts_2026-10-14.psv).
 # They stay visible as WARN until resolved; remove a name once its values are sourced and fixed.
 KNOWN_CAPACITY_CONFLICTS = {"Bruce 1", "Bruce 2", "Turkey Point 3", "Turkey Point 4", "Quad Cities 2"}
-# Research-scale units that IAEA PRIS itself reports with net = gross.
-NET_EQUALS_GROSS_AS_REPORTED = {"GE Vallecitos 1", "Saxton 1"}
+# Units that IAEA PRIS itself reports with netElectricalCapacity == grossElectricalCapacity.
+NET_EQUALS_GROSS_AS_REPORTED = {
+    "GE Vallecitos 1", "Saxton 1", "Piqua 1",
+    "Kuosheng (Second) 1", "Kuosheng (Second) 2",
+    "Darlington SMR 1", "Lianjiang 1", "Lianjiang 2",
+    "Lufeng 1", "Ningde 5", "Taipingling 3", "Taipingling 4",
+}
 
 
 class Report:
@@ -479,7 +484,7 @@ def check_entity_pages(R, c, get, q, year):
     # Supplier capacity is operating-only (finding 8): the supplier GW cards sum to the operating total
     sup_gw = sum((get(f"/api/suppliers/{enc(n)}/detail").get("supplier") or {}).get("capacity_gw") or 0
                  for (n,) in q("SELECT name FROM suppliers"))
-    op_gw_with_supplier = q("SELECT COALESCE(SUM(gross_capacity_mw), 0) / 1000.0 FROM reactors "
+    op_gw_with_supplier = q("SELECT COALESCE(SUM(net_capacity_mw), 0) / 1000.0 FROM reactors "
                             "WHERE status = 'Operational' AND supplier_id IS NOT NULL")[0][0]
     n_sup = q("SELECT COUNT(*) FROM suppliers")[0][0]
     R.check("supplier pages: capacity = operating units only", abs(sup_gw - op_gw_with_supplier) <= 0.05 * n_sup + 0.001,
@@ -645,7 +650,7 @@ def check_chart_fields(R, get, q):
         gw = [x["capacity_gw"] or 0 for x in cb]
         if gw != sorted(gw, reverse=True):
             unsorted.append(("technology", code))
-        op_gw = q("SELECT COALESCE(SUM(r.gross_capacity_mw), 0) / 1000.0 FROM reactors r JOIN technologies t "
+        op_gw = q("SELECT COALESCE(SUM(r.net_capacity_mw), 0) / 1000.0 FROM reactors r JOIN technologies t "
                   "ON r.technology_id = t.id WHERE t.code = ? AND r.status = 'Operational'", (code,))[0][0]
         if abs(sum(gw) - op_gw) > 0.05 * len(gw) + 0.001:
             unsorted.append(("technology GW not operating-only", code, round(sum(gw), 1), round(op_gw, 1)))
