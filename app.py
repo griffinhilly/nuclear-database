@@ -106,10 +106,19 @@ EFFECTIVE_NET_CAPACITY = """
          LIMIT 1),
         r.reference_power_mw, r.net_capacity_mw
     )"""
-HOURS_IN_OPERATION_SQL = """
+# When the capacity-factor clock starts (IAEA PRIS convention, Madi 2026-12-16): PRIS counts from commercial
+# operation, to leave out trial operation. Generation here is annual, so a year that mixes trial and commercial
+# operation cannot be split: counting starts on 1 January after commercial operation. If commercial operation began
+# on the grid-connection day, or there is no commercial-operation date (units closed before it), it starts then.
+CF_START_SQL = """
+    (CASE WHEN r.commercial_operation IS NULL OR r.grid_connection IS NULL
+               OR r.commercial_operation <= r.grid_connection
+          THEN COALESCE(r.grid_connection, r.commercial_operation)
+          ELSE (CAST(SUBSTR(r.commercial_operation, 1, 4) AS INTEGER) + 1) || '-01-01' END)"""
+HOURS_IN_OPERATION_SQL = f"""
     ((JULIANDAY(MIN(g.year || '-12-31', COALESCE(r.permanent_shutdown, '9999-12-31'),
                     COALESCE(r.suspended_since, '9999-12-31')))
-      - JULIANDAY(MAX(g.year || '-01-01', COALESCE(r.grid_connection, r.commercial_operation)))) + 1) * 24"""
+      - JULIANDAY(MAX(g.year || '-01-01', {CF_START_SQL}))) + 1) * 24"""
 POTENTIAL_GWH_SQL = f"({EFFECTIVE_NET_CAPACITY} * {HOURS_IN_OPERATION_SQL} / 1000.0)"
 # NULL when the reactor was not in operation that year (or has no net capacity), so it is left out.
 IN_OPERATION_ROW_SQL = f"({HOURS_IN_OPERATION_SQL} > 0 AND {EFFECTIVE_NET_CAPACITY} > 0)"

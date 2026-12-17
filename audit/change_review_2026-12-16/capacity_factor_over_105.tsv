@@ -1,7 +1,4 @@
 reactor_id	plant	unit	country	year	net_gwh	net_mw_used	gross_mw	capacity_factor
-439	Wolsong	1	South Korea	1982	305.3	657.0	691.0	1936.2
-537	Khmelnytskyi	1	Ukraine	1987	46.8	950.0	1000.0	205.3
-97	Shidao Bay	1	China	2021	86.4	150.0	211.0	133.3
 442	Wolsong	4	South Korea	2012	6105.674	569.0	691.0	122.2
 442	Wolsong	4	South Korea	2006	6028.308	569.0	691.0	120.9
 442	Wolsong	4	South Korea	2008	5861.399	569.0	691.0	117.3
