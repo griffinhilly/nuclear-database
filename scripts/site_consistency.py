@@ -280,6 +280,7 @@ def run_checks(db_path, browser=True, all_reactor_pages=False, port=5021):
     check_planned(R, get, q)
     check_launch_plumbing(R, c, site)
     check_front(R, get, stats, hist, year)
+    check_map_positions(R, get)
     check_explore(R, get, stats)
 
     # --- Data invariants the charts rely on ---
@@ -371,6 +372,29 @@ def check_explore(R, get, stats):
     R.check("explore table: status counts = stat cards", got == want, f"explore {got}, cards {want}")
     R.check("explore table: every reactor once", len(e["rows"]) == stats["total_reactors"],
             f"{len(e['rows'])} rows, {stats['total_reactors']} reactors")
+
+
+def check_map_positions(R, get):
+    """Map dots sit where the database puts each unit (Wikipedia GeoData coordinates, the same ones the
+    original Leaflet map used). The front page draws one dot per plant at the mean of its units, so every
+    unit must be within 0.5 km of its plant's dot (Madi/Griffin 2026-12-16: keep the current site's locations)."""
+    import math
+    from collections import defaultdict
+    f = get("/api/front")
+    C = f["cols"]; ip, ic, ila, ilo = C.index("plant"), C.index("country"), C.index("lat"), C.index("lon")
+    g = defaultdict(list)
+    for r in f["r"]:
+        if r[ila] is not None:
+            g[(r[ip], r[ic])].append((r[ila], r[ilo]))
+    worst, where = 0.0, ""
+    for k, u in g.items():
+        mla = sum(a for a, _ in u) / len(u); mlo = sum(b for _, b in u) / len(u)
+        for a, b in u:
+            d = 6371 * math.radians(math.hypot(a - mla, (b - mlo) * math.cos(math.radians(mla))))
+            if d > worst:
+                worst, where = d, f"{k[0]} ({k[1]})"
+    R.check("map: every plant dot within 0.5 km of its units' coordinates", worst <= 0.5,
+            f"largest gap {worst:.2f} km at {where}; {len(g)} plants")
 
 
 def check_front(R, get, stats, hist, year):
