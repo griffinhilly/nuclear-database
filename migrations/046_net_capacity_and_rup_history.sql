@@ -20273,8 +20273,8 @@ UPDATE reactors SET net_capacity_mw = 12, reference_power_mw = 12 WHERE id = 642
 UPDATE reactors SET net_capacity_mw = 967, reference_power_mw = 967 WHERE id = 650; -- River Bend 1 (PRIS 739)
 UPDATE reactors SET net_capacity_mw = 981, reference_power_mw = 981 WHERE id = 665; -- St Lucie 1 (PRIS 670)
 UPDATE reactors SET net_capacity_mw = 973, reference_power_mw = 973 WHERE id = 667; -- Summer (V C Summer) 1 (PRIS 701)
-UPDATE reactors SET gross_capacity_mw = 879, net_capacity_mw = 837, reference_power_mw = 837 WHERE id = 675; -- Turkey Point 3 (PRIS 613 & EIA-860: 837 MW net; 2012 EPU gross 879 MW)
-UPDATE capacity_changes SET net_capacity_mw = 837 WHERE id = 24; -- Turkey Point 3 latest cc aligned to EIA-860/PRIS 837 MW
+UPDATE reactors SET gross_capacity_mw = 879, net_capacity_mw = 837, reference_power_mw = 837 WHERE id = 675; -- Turkey Point 3 (PRIS 613 & EIA-860: 837 MW net from 2018; 2012 EPU gross 879 MW)
+INSERT OR IGNORE INTO capacity_changes (reactor_id, effective_date, gross_capacity_mw, net_capacity_mw, change_type, source, notes) VALUES (675, '2018-01-01', 879.0, 837.0, 'uprate', 'IAEA PRIS 613 & US EIA-860 (net summer capacity 837 MW from 2018)', 'Net rating updated from 802 to 837 MW in PRIS/EIA-860 from 2018; keeps 2012-06-15 EPU row at 802 MW.');
 
 -- 5. Insert 684 missing PRIS operating-year generation rows (683 zero-GWh idle years, 1 verified positive year)
 INSERT OR IGNORE INTO generation_annual (reactor_id, year, electricity_gwh, source) VALUES
@@ -20363,15 +20363,15 @@ INSERT OR IGNORE INTO generation_annual (reactor_id, year, electricity_gwh, sour
 (520, 2007, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
 (520, 2008, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
 (521, 2006, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
-(518, 2019, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
+(518, 2019, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17 (clamped to 0.0 from PRIS negative net generation -78.2 GWh)'),
 (519, 1978, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
 (519, 1979, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
-(502, 2019, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
-(502, 2020, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
-(502, 2021, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
-(503, 2019, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
-(503, 2020, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
-(503, 2021, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
+(502, 2019, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17 (clamped to 0.0 from PRIS negative net generation -85.8 GWh)'),
+(502, 2020, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17 (clamped to 0.0 from PRIS negative net generation -92.7 GWh)'),
+(502, 2021, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17 (clamped to 0.0 from PRIS negative net generation -42.3 GWh)'),
+(503, 2019, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17 (clamped to 0.0 from PRIS negative net generation -85.8 GWh)'),
+(503, 2020, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17 (clamped to 0.0 from PRIS negative net generation -92.7 GWh)'),
+(503, 2021, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17 (clamped to 0.0 from PRIS negative net generation -42.3 GWh)'),
 (504, 2008, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
 (505, 2008, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
 (506, 2008, 0.0, 'IAEA PRIS Fact_ReactorAnnualProduction (pris-stats.iaea.org), pulled 2026-12-17'),
