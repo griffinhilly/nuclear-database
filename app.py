@@ -120,8 +120,7 @@ CF_START_SQL = """
           THEN COALESCE(r.grid_connection, r.commercial_operation)
           ELSE (CAST(SUBSTR(r.commercial_operation, 1, 4) AS INTEGER) + 1) || '-01-01' END)"""
 HOURS_IN_OPERATION_SQL = f"""
-    ((JULIANDAY(MIN(g.year || '-12-31', COALESCE(r.permanent_shutdown, '9999-12-31'),
-                    COALESCE(r.suspended_since, '9999-12-31')))
+    ((JULIANDAY(MIN(g.year || '-12-31', COALESCE(r.permanent_shutdown, '9999-12-31')))
       - JULIANDAY(MAX(g.year || '-01-01', {CF_START_SQL}))) + 1) * 24"""
 POTENTIAL_GWH_SQL = f"({EFFECTIVE_NET_CAPACITY} * {HOURS_IN_OPERATION_SQL} / 1000.0)"
 # NULL when the reactor was not in operation that year (or has no net capacity), so it is left out.

@@ -54,3 +54,19 @@ def test_derated_reactors_match_pris_and_return_net_history():
     lingen = client.get("/api/reactors/231").get_json()
     lingen_cf = lingen["lifetime_stats"]["avg_capacity_factor"]
     assert 48.0 <= lingen_cf <= 54.0, f"Lingen 1 lifetime CF out of PRIS range: {lingen_cf}"
+
+
+def test_suspended_units_count_idle_zero_years():
+    """Option 1 (IAEA PRIS convention): suspended units count sourced 0-GWh idle years at 0%
+    just like restarted units, so lifetime CF does not jump on restart."""
+    client = app_mod.app.test_client()
+    # Kashiwazaki Kariwa 1 (currently Suspended) should have 0.0% CF in 2013, not NULL
+    conn = sqlite3.connect(ROOT / "nuclear_reactors.db")
+    kk1_id = conn.execute(
+        "SELECT id FROM reactors WHERE plant_name LIKE 'Kashiwazaki%' AND unit_number = '1'"
+    ).fetchone()[0]
+    conn.close()
+    kk1 = client.get(f"/api/reactors/{kk1_id}").get_json()
+    by_year = {g["year"]: g["capacity_factor"] for g in kk1["generation_history"]}
+    assert by_year.get(2013) == 0.0, f"expected 0.0% for suspended KK-1 in 2013, got {by_year.get(2013)}"
+
