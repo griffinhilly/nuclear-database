@@ -28,6 +28,16 @@ A fresh-context reviewer checked IAEA PRIS, EIA, NRC, WNA and WANO definitions (
 3. Sources policy R18-R22 in `guides/data-rules.md`.
 4. Country pages removed: `/country/<name>` now opens the front page with that country's panel.
 
+## Independent data audit (2026-12-16)
+A fresh-context reviewer checked 27 reactors (largest movers, most years above 105%, Kuosheng) against PRIS and WNA, with a URL for every value (`data_audit_report.md`). Findings:
+- Net basis is right, but holding **today's** net capacity for every year is not: for derated units (UK AGRs, Wolsong 3-4, Lingen, Aktau, Windscale, Chinon A2) PRIS's rating was higher earlier. Recomputed with PRIS's year-by-year reference unit power, 9 of 10 lifetime values match PRIS within ~1 point (Lingen 1: old 40.8, new 69.4, with history 51.6, PRIS 51.2). Only 56 of 669 grid-connected reactors have any net history in `capacity_changes`.
+- Fix: a sourced migration loading PRIS year-by-year ratings into `capacity_changes` (WNA pages carry the series). Bruce 2's 2012 row (734) overrides the correct 817; needs the 2015-2024 steps.
+- **Zero-output years have no generation row**, so the ratio-of-totals leaves them out (Sendai 1 2012-14, Takahama 3 2013-15, Shika 2 2007, Heysham A1 2008, Hunterston B 1978-79/2019, Kuosheng 2 2017). PRIS counts them as 0. Fix: sourced zero rows. Hinkley Point B-2 1978 is missing (PRIS 1,396.5 GWh).
+- Real output above rating, not errors: Balakovo 1/4, Sendai 1, Takahama 3 (PRIS also shows 105-108%).
+- Kuosheng 1-2: net 985 MWe (PRIS, WNA); thermal 2894 not 3001; Kuosheng 1 shutdown 2021-07-01 here vs 2021-12-28 in PRIS/WNA.
+- Other values: Calder Hall 1 net 50 not 49; gross Wolsong 1 683, Wolsong 3 624, Wolsong 4 589, Bruce 2 880. Fangchenggang 4 net (1000 PRIS vs 1105 WNA) and 2025 generation unresolved.
+- The partial-year blow-ups (Wolsong 1 1982, Khmelnytskyi 1 1987) are gone since counting starts after commercial operation.
+
 ## Map locations (Madi/Griffin, 2026-12-16)
 
 The new map uses the same coordinates as the current site: `reactors.latitude/longitude` (Wikipedia GeoData), unchanged in this release. The front page draws one dot per plant at the mean of its units; every unit is within 0.07 km of its dot (Indian Point is the largest gap). `site_consistency.py` now checks this (`map: every plant dot within 0.5 km`). The only visible difference from the Leaflet map: plants that share a coordinate (Qinshan 1-3, Kori/Saeul/Shin-Kori, Chinon A/B) were one marker there and are separate, overlapping dots here.
