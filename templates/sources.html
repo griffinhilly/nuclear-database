@@ -341,17 +341,25 @@
 
             <div class="methodology-card">
                 <h3>Capacity Factor Calculation</h3>
-                <p>
-                    Capacity factors are computed at query time from PRIS generation data:
-                </p>
                 <p style="padding-left: 20px;">
-                    <code>CF = Electricity (GWh) / (Effective Gross Capacity (MW) / 1000 x 8760) x 100%</code>
+                    <code>CF = Net generation (GWh) / (Net capacity (MW) x hours in operation / 1000) x 100%</code>
                 </p>
                 <p>
-                    For reactors with documented capacity changes (uprates or derates), the effective gross capacity
-                    for each year is the most recent capacity in effect at year-end. For all other reactors, the
-                    current gross capacity is used. This assumes a full calendar year (8,760 hours). First-year and
-                    final-year capacity factors may be low due to partial-year operation.
+                    Generation is net (IAEA PRIS), so the capacity is net too: the latest net rating in effect at year end,
+                    or the PRIS reference unit power. As in IAEA PRIS, trial operation is left out: counting starts with
+                    commercial operation. Generation is recorded by year, so counting starts on 1 January after the
+                    commercial operation date (or at grid connection, for units with no separate commercial operation date),
+                    and runs to permanent shutdown or suspension. Suspended reactors are left out. Values can slightly exceed
+                    100%. A capacity factor over several reactors or
+                    years is capacity-weighted: total generation divided by total potential generation.
+                </p>
+                <h3>Average Age</h3>
+                <p>
+                    Years since first grid connection, averaged over running reactors and weighted by gross capacity.
+                </p>
+                <h3>Construction Time</h3>
+                <p>
+                    Construction start (first concrete) to grid connection, including any pauses.
                 </p>
             </div>
 
