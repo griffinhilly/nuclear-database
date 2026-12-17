@@ -206,7 +206,7 @@ body.page{height:auto;background:#F4F4F4;color:#474853}
 .cp h1{font-family:var(--fd);font-weight:400;font-size:40px;line-height:1.1;text-transform:uppercase;letter-spacing:.12em;margin:12px 0 8px}
 .cp-top{display:grid;grid-template-columns:380px minmax(0,1fr);gap:32px;align-items:start}
 .cp-right{display:flex;flex-direction:column;gap:20px}
-.cp-map{height:440px;background:#1E2C5B;border:1px solid #D9D9DD}.cp-map svg{display:block;width:100%;height:100%}
+.cp-map{height:440px;background:var(--sea);border:1px solid #D9D9DD}.cp-map svg{display:block;width:100%;height:100%}
 .cp-map circle{cursor:pointer}.cp-map a:hover circle{stroke:#fff;stroke-width:2}
 .cp-latest h2{margin:0 0 6px}
 .cp-latest .feed a{display:grid;grid-template-columns:62px 10px minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule2);text-decoration:none;color:var(--ink)}
@@ -261,3 +261,44 @@ body.page{height:auto;background:#F4F4F4;color:#474853}
 .ph-empty{aspect-ratio:3/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:repeating-linear-gradient(135deg,#F7F7F8 0 12px,#EFEFF1 12px 24px);color:var(--muted);font-size:13px;text-align:center;padding:20px}
 .ph-empty .cap{color:var(--ink);font-size:12px}
 .cp-map.short{height:300px}
+
+/* ---------- theme toggle ---------- */
+nav button.theme{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+nav button.theme:hover{border-color:var(--y);color:var(--y)}
+nav button.theme svg{width:17px;height:17px}
+nav button.theme .sun,[data-theme=dark] nav button.theme .moon{display:none}
+[data-theme=dark] nav button.theme .sun{display:block}
+
+/* ---------- dark mode (Madi, 2026-12-16): deep navy header/ocean, navy panel, mid-navy countries ---------- */
+[data-v=c][data-theme=dark]{color-scheme:dark;--field:#1E2C5B;--ink:#F4F4F4;--muted:#BFC5DA;--rule:#36457C;--rule2:#2C3A6B;--land:#26356B;--ochre:#FFBF00;
+ --sea:#131C3D;--mland:#36457C;--mborder:#4E5C91;--msel:#46579A;--mselb:#FFBF00;--mlabel:#F4F4F4}
+[data-theme=dark] header,[data-theme=dark] .pagehead{background:#131C3D;border-color:#2C3A6B}
+[data-theme=dark] .logo img,[data-theme=dark] header img{filter:brightness(0) invert(1)}
+[data-theme=dark] nav a.go,[data-theme=dark] nav a.go:hover{color:#474853}
+[data-theme=dark] .stats{background:#2C3A6B}
+[data-theme=dark] .stats .cap,[data-theme=dark] .stats .r b{color:#F4F4F4}
+[data-theme=dark] .stats div{border-color:#46579A}
+[data-theme=dark] .crumb button,[data-theme=dark] .more,[data-theme=dark] #now{color:#FFBF00!important}
+[data-theme=dark] .orbit{stroke:#46579A}
+[data-theme=dark] footer,[data-theme=dark] .pagefoot{background:#131C3D;border-top-color:#2C3A6B}
+[data-theme=dark] .ctl,[data-theme=dark] .zoom{background:#131C3D;border-color:#36457C}
+[data-theme=dark] .search input{background:#26356B;border-color:#46579A}
+[data-theme=dark] .tip{background:#F4F4F4;color:#1E2C5B}
+/* full pages */
+[data-theme=dark] body.page{background:#1E2C5B;color:#F4F4F4}
+[data-theme=dark] .cp-map{border-color:#36457C}
+[data-theme=dark] .cp-card,[data-theme=dark] .cp-tablewrap,[data-theme=dark] .cp-table th,[data-theme=dark] .tree,[data-theme=dark] .cp-photo{background:#26356B;border-color:#36457C}
+[data-theme=dark] .cp-table th{border-bottom-color:#46579A}[data-theme=dark] .cp-table td{border-bottom-color:#2C3A6B}
+[data-theme=dark] .cp-table a{color:#F4F4F4}[data-theme=dark] .cp-table a.u{border-color:#46579A}[data-theme=dark] .cp-table a:hover{color:#FFBF00}
+[data-theme=dark] .specs{background:#36457C;border-color:#36457C}[data-theme=dark] .specs div{background:#26356B}
+[data-theme=dark] .ph-empty{background:repeating-linear-gradient(135deg,#26356B 0 12px,#2C3A6B 12px 24px)}
+[data-theme=dark] .reg-correct-dialog{color-scheme:light;background:#fff}
+/* charts and the design-family tree draw with fixed colours; swap them here */
+[data-theme=dark] svg [stroke="#1E2C5B"]{stroke:#F4F4F4}
+[data-theme=dark] svg [stroke="#474853"]{stroke:#BFC5DA}
+[data-theme=dark] svg [stroke="#C9CAD0"],[data-theme=dark] svg [stroke="#D9D9DD"]{stroke:#46579A}
+[data-theme=dark] .tree rect[fill="#fff"]{fill:#1E2C5B}
+[data-theme=dark] .tree .t1{fill:#F4F4F4}[data-theme=dark] .tree .t2{fill:#BFC5DA}
+[data-theme=dark] .tree .cur .t1,[data-theme=dark] .tree .cur .t2{fill:#474853}
+[data-theme=dark] .tree a:hover rect{stroke:#FFBF00}
+[data-theme=dark] svg path[fill="#C5D7E7"]{fill:#46579A}

@@ -75,11 +75,28 @@ tr:hover td{background:#FAFAFB}
 .note{font-size:12px;color:var(--muted);margin-top:8px}
 footer{display:flex;justify-content:space-between;padding:12px 16px;background:var(--navy);color:var(--po)}
 @media (max-width:700px){.row{grid-template-columns:1fr}.row>.cap{padding:0}}
+nav button.theme{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+nav button.theme:hover{border-color:var(--y);color:var(--ochre)}nav button.theme svg{width:17px;height:17px}
+nav button.theme .sun,[data-theme=dark] nav button.theme .moon{display:none}[data-theme=dark] nav button.theme .sun{display:block}
+/* dark mode: same colours as front.css */
+[data-theme=dark]{color-scheme:dark;--ink:#F4F4F4;--muted:#BFC5DA;--rule:#36457C;--rule2:#2C3A6B;--bg:#1E2C5B;--ochre:#FFBF00;--navy:#F4F4F4}
+[data-theme=dark] header{background:#131C3D;border-color:#2C3A6B}[data-theme=dark] header img{filter:brightness(0) invert(1)}
+[data-theme=dark] nav a.go{color:#474853}
+[data-theme=dark] .panel,[data-theme=dark] .wrap,[data-theme=dark] th,[data-theme=dark] .drawer,[data-theme=dark] .chip,[data-theme=dark] .seg button,[data-theme=dark] .tabs button,[data-theme=dark] .cselect input,[data-theme=dark] .dh input{background:#26356B;color:#F4F4F4}
+[data-theme=dark] .chip[aria-pressed=true],[data-theme=dark] .seg button[aria-pressed=true],[data-theme=dark] .tabs button[aria-pressed=true]{background:#F4F4F4;border-color:#F4F4F4;color:#1E2C5B}
+[data-theme=dark] .chip.on{background:#4A4320;border-color:#E8C15A}
+[data-theme=dark] tr:hover td{background:#2C3A6B}
+[data-theme=dark] td.e,[data-theme=dark] th small{color:#7F8AB0}
+[data-theme=dark] .df button{background:#FFBF00;color:#474853}
+[data-theme=dark] footer{background:#131C3D}
+[data-theme=dark] .reg-correct-dialog{color-scheme:light;background:#fff}
+[hidden]{display:none!important}
 </style>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
 </head>
 <body>
 <header><a href="/" aria-label="Global Nuclear Database home"><img src="{{ url_for('static', filename='reg-v2-logo-main.svg') }}" alt="Radiant Energy Group"></a>
-<nav><a href="/sources">Sources</a><button type="button" class="t" id="reg-correct-open">Submit a correction</button><a class="go" href="/explore">Explore the data →</a></nav></header>
+<nav><button type="button" class="theme" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><a href="/sources">Sources</a><button type="button" class="t" id="reg-correct-open">Submit a correction</button><a class="go" href="/explore">Explore the data →</a></nav></header>
 <main>
  <div class="crumb cap"><a href="/">World</a> / <span style="color:var(--ink)">Explore reactors</span></div>
  <h1>Explore reactors</h1>

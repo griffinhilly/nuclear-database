@@ -3,7 +3,8 @@
 const BASE='';let NOW=new Date().getFullYear(),EST_TWH=null;
 const $=id=>document.getElementById(id);
 const css=getComputedStyle(document.documentElement),cv_=k=>css.getPropertyValue(k).trim();
-const TH={sea:cv_('--sea'),land:cv_('--mland'),landN:cv_('--mlandn')||cv_('--mland'),border:cv_('--mborder'),sel:cv_('--msel'),selb:cv_('--mselb'),label:cv_('--mlabel')};
+const TH={};function readTH(){Object.assign(TH,{sea:cv_('--sea'),land:cv_('--mland'),landN:cv_('--mlandn')||cv_('--mland'),border:cv_('--mborder'),sel:cv_('--msel'),selb:cv_('--mselb'),label:cv_('--mlabel')})}
+readTH();document.addEventListener('themechange',readTH);
 const fmt=d3.format(',');
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ALIAS={'Czech Republic':'Czechia','UAE':'United Arab Emirates','UK':'United Kingdom','USA':'United States of America'};
@@ -369,10 +370,10 @@ function plantMap(name,c){const el=$('cp-map');if(!el)return;const W=el.clientWi
  const me=PL.find(p=>p.name===name);if(!me){el.style.display='none';return}
  const pr=d3.geoMercator().center([me.lon,me.lat]).scale(2600).translate([W/2,H/2]);const path=d3.geoPath(pr),r=d3.scaleSqrt([0,d3.max(PL,p=>p.mw)||1],[0,16]);
  const near=PL.filter(p=>{const [x,y_]=pr([p.lon,p.lat]);return x>-20&&x<W+20&&y_>-20&&y_<H+20});
- el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of ${esc(name)}"><rect width="${W}" height="${H}" fill="#1E2C5B"/>${features.map(g=>`<path d="${path(g)}" fill="${g===f?'#46579A':'#36457C'}" stroke="#4E5C91" stroke-width=".6"/>`).join('')}
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of ${esc(name)}"><rect width="${W}" height="${H}" style="fill:var(--sea)"/>${features.map(g=>`<path d="${path(g)}" style="fill:var(${g===f?'--msel':'--mland'});stroke:var(--mborder)" stroke-width=".6"/>`).join('')}
  ${near.map(p=>{const s=plantState(p,NOW),k=s.run?'run':s.build?'build':s.susp?'susp':'closed',[x,y_]=pr([p.lon,p.lat]),isMe=p===me,rad=Math.max(isMe?6:3,r(p.mw));
   const fill=k==='run'?C.run:k==='susp'?'#C5D7E7':'none',stroke=isMe?'#fff':k==='build'?C.build:k==='closed'?'#C5D7E7':'#1E2C5B';
-  return `<a href="/plant/${encodeURIComponent(p.name)}"><circle cx="${x}" cy="${y_}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${isMe?2.5:1}" opacity="${isMe?1:.55}"><title>${esc(p.name)}: ${summary(s)}</title></circle></a>${isMe?`<text x="${x+rad+6}" y="${y_+4}" fill="#F4F4F4" font-size="13" font-weight="700">${esc(p.name)}</text>`:''}`}).join('')}</svg>`}
+  return `<a href="/plant/${encodeURIComponent(p.name)}"><circle cx="${x}" cy="${y_}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${isMe?2.5:1}" opacity="${isMe?1:.55}"><title>${esc(p.name)}: ${summary(s)}</title></circle></a>${isMe?`<text x="${x+rad+6}" y="${y_+4}" style="fill:var(--mlabel);stroke:var(--mland);stroke-width:3px;paint-order:stroke" font-size="13" font-weight="700">${esc(p.name)}</text>`:''}`}).join('')}</svg>`}
 
 
 /* ---------- full reactor page ---------- */

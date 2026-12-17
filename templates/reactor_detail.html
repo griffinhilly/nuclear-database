@@ -9,11 +9,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='front.css') }}">
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
 </head>
 <body class="page">
 <header class="pagehead">
  <a class="logo" href="/" aria-label="Radiant Energy Group, Global Nuclear Database home"><img src="{{ url_for('static', filename='reg-v2-logo-main.svg') }}" alt="Radiant Energy Group"></a>
- <nav><a class="t" href="/sources">Sources</a><button type="button" class="t" id="reg-correct-open">Submit a correction</button><a class="go" href="/explore">Explore the data →</a></nav>
+ <nav><button type="button" class="theme" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><a class="t" href="/sources">Sources</a><button type="button" class="t" id="reg-correct-open">Submit a correction</button><a class="go" href="/explore">Explore the data →</a></nav>
 </header>
 <main class="cp">
  <div class="crumb cap"><a href="/">World</a><span>/</span><a href="/country/{{ country_name|urlencode }}">{{ country_name }}</a><span>/</span><a href="/plant/{{ plant_name|urlencode }}">{{ plant_name }}</a><span>/</span><span style="color:var(--ink)">Unit {{ unit }}</span></div>
