@@ -70,7 +70,7 @@ h1{font-family:var(--fd);font-weight:400;text-transform:uppercase;letter-spacing
 .marks li{width:10px;height:10px;border-radius:50%;box-sizing:border-box}
 .marks li.run{background:#FFBF00}
 .marks li.build{border:2px solid #DF6336}
-.marks li.susp{background:#C5D7E7;border:1px solid #8E9AB0}
+.marks li.susp{background:#9DC1A3;border:1px solid #6E9A76}
 .marks li.closed{border:1px solid #9A9BA2}
 .marks.still li{animation:none}.marks.big li{width:16px;height:16px}
 @media (prefers-reduced-motion:no-preference){.marks li{animation:pop .35s both}@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}}
