@@ -807,6 +807,8 @@ def check_browser(R, db_path, q, reactor_ids, port):
 
         with ThreadPoolExecutor(max_workers=6) as pool:
             results = list(pool.map(render, pages))
+        # Chrome sometimes hangs under parallel load (seen on macOS): retry those pages once, one at a time.
+        results = [render(p) if s == 200 and not d else (p, s, d) for p, s, d in results]
     finally:
         server.terminate()  # by PID: the server this function started
         try:

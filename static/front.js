@@ -426,7 +426,7 @@ function reactorPage(id){Promise.all([fetch('/api/reactors/'+id).then(r=>r.json(
  const sp=SPEC.filter(([k])=>DS[k]!=null&&DS[k]!=='');
  $('cp-specs').innerHTML=sp.length?`<div class="cp-h cp-th"><h2 class="cap">${esc(r.design_series)} design</h2><span class="cap">Same for every ${esc(r.design_series)} unit</span></div><div class="specs">${sp.map(([k,l,u])=>`<div><span class="cap">${l}</span><b>${typeof DS[k]==='number'?fmt(DS[k]):esc(DS[k])}${u?`<small>${u}</small>`:''}</b></div>`).join('')}</div>`:'';
 })}
-function drawTree(T){const el=$('tree'),N=T.nodes||[];if(!N.length){el.innerHTML='';return}
+function drawTree(T){const el=$('tree'),N=T.nodes||[];if(!N.length||!T.lineage){el.innerHTML='';$('tree-h').remove();return}
  if(T.lineage)$('tree-name').textContent=[T.lineage.name,T.lineage.original_designer].filter(Boolean).join(' · ');
  const by=new Map(N.map(n=>[n.design_series,n])),depth=n=>{let d=0,p=n.predecessor,seen=0;while(p&&by.has(p)&&seen++<20){d++;p=by.get(p).predecessor}return d};
  N.forEach(n=>n.d=depth(n));const cols=d3.groups(N,n=>n.d).sort((a,b)=>a[0]-b[0]);

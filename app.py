@@ -1574,12 +1574,16 @@ def get_reactor(reactor_id):
           AND r.net_capacity_mw > 0
     """, (reactor_id,))[0]
 
-    # Get yearly net rating history (IAEA PRIS Reference Unit Power by year)
+    # Get yearly net rating history (IAEA PRIS Reference Unit Power by year).
+    # PRIS keeps ratings for some units after our permanent_shutdown (R9 dates win), so stop at the shutdown year.
     net_capacity_history = query_db("""
-        SELECT year, net_capacity_mw
-        FROM reference_power_annual
-        WHERE reactor_id = ?
-        ORDER BY year
+        SELECT rpa.year, rpa.net_capacity_mw
+        FROM reference_power_annual rpa
+        JOIN reactors r ON r.id = rpa.reactor_id
+        WHERE rpa.reactor_id = ?
+          AND (r.permanent_shutdown IS NULL
+               OR rpa.year <= CAST(SUBSTR(r.permanent_shutdown, 1, 4) AS INTEGER))
+        ORDER BY rpa.year
     """, (reactor_id,))
 
     # Get capacity changes (uprates/derates) if any
