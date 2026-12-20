@@ -56,7 +56,7 @@ function setup(){
  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));legend()});
  $('home').onclick=e=>{e.preventDefault();select({type:'world'})};
  const total=R.length,countries=new Set(R.map(r=>r.country)).size;
- $('band').innerHTML=`<div>Updated 6 December 2026</div>`;
+ 
  search();legend();select({type:'world'},true);requestAnimationFrame(loop);
  if(FRONT.country&&R.some(r=>r.country===FRONT.country))select({type:'country',country:FRONT.country});
 }
@@ -243,7 +243,15 @@ let lastFleet='';function fleet(rs,y,key,big){const still=key===lastFleet;lastFl
   const line=d3.line(d=>xs(d[0]),d=>ys(d[1])).curve(d3.curveStepAfter)(pts),area=d3.area(d=>xs(d[0]),H,d=>ys(d[1])).curve(d3.curveStepAfter)(pts);
   const cur=ser.find(d=>d[0]===y),cx=y>=first[0]?xs(y):null;
   sp=`<div class="spark"><span class="cap">GW running, ${first[0]}–${NOW}</span><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Capacity running each year"><path d="${area}" fill="#C5D7E7" opacity=".55"/><path d="${line}" fill="none" stroke="#1E2C5B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${cx!==null?`<line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#474853" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/><circle cx="${cx}" cy="${ys(cur[1])}" r="4" fill="#FFBF00" stroke="#1E2C5B" stroke-width="1"/>`:''}</svg><div class="ax"><span>${first[0]}</span><span>Peak ${gw(mx*1000)} GW</span><span>2026</span></div></div>`}
- return `<div class="fleet"><div class="hd"><div><b>${run.length}</b><span class="cap">Reactors running</span></div><div><b>${gw(d3.sum(run,r=>r.mw||0))}<small>GW</small></b><span class="cap">Capacity running</span></div></div><ul class="marks${big?' big':''}${still?' still':''}" aria-hidden="true">${marks}</ul><div class="keys">${keys}</div>${sp}</div>`}
+ return `<div class="fleet"><div class="hd"><div><b>${run.length}</b><span class="cap">Reactors running</span></div><div><b>${gw(d3.sum(run,r=>r.mw||0))}<small>GW</small></b><span class="cap">Capacity running</span></div></div>${big?`<div class="spark" id="pgen" data-key="${esc(key)}"></div>`:`<ul class="marks${still?' still':''}" aria-hidden="true">${marks}</ul><div class="keys">${keys}</div>${sp}`}</div>`}
+const PGEN={};function plantOutput(name,y){const el=$('pgen');if(!el)return;
+ const draw=ser=>{if(!$('pgen'))return;const pts=ser.filter(d=>d[1]!=null);if(!pts.length){$('pgen').remove();return}
+  const W=352,H=64,x0=pts[0][0],xs=d3.scaleLinear([x0,NOW],[0,W]),mx=d3.max(pts,d=>d[1])||1,ys=d3.scaleLinear([0,mx],[H,4]);
+  const line=d3.line(d=>xs(d[0]),d=>ys(d[1])).curve(d3.curveStepAfter)(pts),area=d3.area(d=>xs(d[0]),H,d=>ys(d[1])).curve(d3.curveStepAfter)(pts);
+  const cur=pts.find(d=>d[0]===y),cx=cur?xs(y):null,last=pts[pts.length-1];
+  $('pgen').innerHTML=`<span class="cap">Output, TWh a year, ${x0}–${last[0]}</span><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Electricity generated each year"><path d="${area}" fill="#C5D7E7" opacity=".55"/><path d="${line}" fill="none" stroke="#1E2C5B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${cx!==null?`<line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#474853" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/><circle cx="${cx}" cy="${ys(cur[1])}" r="4" fill="#FFBF00" stroke="#1E2C5B" stroke-width="1"/>`:''}</svg><div class="ax"><span>${x0}</span><span>${cur?y+': '+cur[1].toFixed(1)+' TWh':'Peak '+mx.toFixed(1)+' TWh'}</span><span>${last[0]}</span></div>`};
+ if(PGEN[name]){draw(PGEN[name]);return}
+ fetch(`${BASE}/api/plants/${encodeURIComponent(name)}`).then(r=>r.json()).then(d=>{PGEN[name]=(d.generation_history||[]).map(g=>[g.year,g.total_gwh/1000]);draw(PGEN[name])}).catch(()=>{const e=$('pgen');if(e)e.remove()})}
 function crumb(parts){$('crumb').innerHTML=parts.map((p,i)=>i<parts.length-1?`<button data-i="${i}">${esc(p[0])}</button><span>/</span>`:`<span style="color:var(--ink)">${esc(p[0])}</span>`).join(' ');
  $('crumb').querySelectorAll('button').forEach(b=>b.onclick=()=>parts[+b.dataset.i][1]())}
 function select(s,initial){sel=s;render();try{const u=s.type==='country'?'/country/'+encodeURIComponent(s.country):'/';if(location.pathname!==u&&s.type!=='plant')history.replaceState(null,'',u)}catch(e){}if(initial)return;
@@ -293,6 +301,8 @@ function render(){
    const when=r.grid?'Grid '+r.gy:r.cs?'Construction began '+r.cs.slice(0,4):'';const end=r.shut&&r.s==='X'?' · closed '+r.shut.slice(0,4):r.susp?' · suspended '+r.susp.slice(0,4):'';
    const sw=k==='build'?`border:2px solid ${l[1]}`:k==='closed'?`border:1px solid ${l[1]}`:`background:${l[1]}`;
    return `<li><i style="${sw}"></i><a class="rn" href="${BASE}/reactor/${r.id}">${esc(r.name)}<small>${l[0]} · ${esc(r.tech||'')}${r.series?' · '+esc(r.series):''} · ${when}${end}</small></a><span class="v">${r.mw?fmt(r.mw)+' MW':''}</span></li>`}).join('')}</ul><a class="more cap" style="color:var(--y)" href="${BASE}/plant/${encodeURIComponent(p.name)}">Full ${esc(p.name)} page →</a>`;
+
+  plantOutput(p.name,y);
  }
 }
 
