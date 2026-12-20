@@ -374,12 +374,24 @@ function plantPage(name){fetch('/api/plants/'+encodeURIComponent(name)).then(r=>
 })}
 function plantMap(name,c){const el=$('cp-map');if(!el)return;const W=el.clientWidth||640,H=el.clientHeight||440,f=byName.get(ALIAS[c]||c);
  const me=PL.find(p=>p.name===name);if(!me){el.style.display='none';return}
+ // Drawn once at a regional scale; zoom and pan move the group, and dots, labels and lines keep their screen size.
  const pr=d3.geoMercator().center([me.lon,me.lat]).scale(2600).translate([W/2,H/2]);const path=d3.geoPath(pr),r=d3.scaleSqrt([0,d3.max(PL,p=>p.mw)||1],[0,16]);
- const near=PL.filter(p=>{const [x,y_]=pr([p.lon,p.lat]);return x>-20&&x<W+20&&y_>-20&&y_<H+20});
- el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of ${esc(name)}"><rect width="${W}" height="${H}" style="fill:var(--sea)"/>${features.map(g=>`<path d="${path(g)}" style="fill:var(${g===f?'--msel':'--mland'});stroke:var(--mborder)" stroke-width=".6"/>`).join('')}
- ${near.map(p=>{const s=plantState(p,NOW),k=s.run?'run':s.build?'build':s.susp?'susp':'closed',[x,y_]=pr([p.lon,p.lat]),isMe=p===me,rad=Math.max(isMe?6:3,r(p.mw));
+ const dots=PL.map(p=>{const s=plantState(p,NOW),k=s.run?'run':s.build?'build':s.susp?'susp':'closed',[x,y_]=pr([p.lon,p.lat]),isMe=p===me,rad=Math.max(isMe?6:3,r(p.mw));
   const fill=k==='run'?C.run:k==='susp'?C.susp:'none',stroke=isMe?'#fff':k==='build'?C.build:k==='closed'?'#C5D7E7':'#1E2C5B';
-  return `<a href="/plant/${encodeURIComponent(p.name)}"><circle cx="${x}" cy="${y_}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${isMe?2.5:1}" opacity="${isMe?1:.55}"><title>${esc(p.name)}: ${summary(s)}</title></circle></a>${isMe?`<text x="${x+rad+6}" y="${y_+4}" style="fill:var(--mlabel);stroke:var(--mland);stroke-width:3px;paint-order:stroke" font-size="13" font-weight="700">${esc(p.name)}</text>`:''}`}).join('')}</svg>`}
+  return `<a href="/plant/${encodeURIComponent(p.name)}"><circle cx="${x}" cy="${y_}" r="${rad}" data-r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${isMe?2.5:1}" opacity="${isMe?1:.55}" vector-effect="non-scaling-stroke"><title>${esc(p.name)}: ${summary(s)}</title></circle></a>${isMe?`<text x="${x+rad+6}" y="${y_+4}" data-x="${x}" data-r="${rad}" style="fill:var(--mlabel);stroke:var(--mland);stroke-width:3px;paint-order:stroke" font-size="13" font-weight="700">${esc(p.name)}</text>`:''}`}).join('');
+ el.style.position='relative';
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of ${esc(name)}. Drag to pan; use the buttons or scroll to zoom."><rect width="${W}" height="${H}" style="fill:var(--sea)"/><g class="mz">${features.map(g=>`<path d="${path(g)}" style="fill:var(${g===f?'--msel':'--mland'});stroke:var(--mborder)" stroke-width=".8" vector-effect="non-scaling-stroke"/>`).join('')}<path class="adm1" fill="none" stroke="#F4F4F4" stroke-width=".8" opacity=".45" vector-effect="non-scaling-stroke"/>${features.map(g=>{const [x,y_]=path.centroid(g);return g!==f&&x>0&&x<W&&y_>0&&y_<H?`<text x="${x}" y="${y_}" class="cn" text-anchor="middle" style="fill:var(--mlabel)" opacity=".55" font-size="11">${esc(g.properties.name)}</text>`:''}).join('')}${dots}</g></svg><div class="zoom"><button type="button" class="zi" aria-label="Zoom in">+</button><button type="button" class="zo" aria-label="Zoom out">−</button></div>`;
+ const svg=d3.select(el).select('svg'),gz=svg.select('g.mz');
+ const zm=d3.zoom().scaleExtent([1/16,8]).on('zoom',e=>{const k=e.transform.k;gz.attr('transform',e.transform);
+  gz.selectAll('circle').attr('r',function(){return this.dataset.r/k});
+  gz.selectAll('text').attr('font-size',function(){return (this.classList.contains('cn')?11:13)/k}).style('stroke-width',3/k+'px')
+   .attr('x',function(){return this.dataset.x?+this.dataset.x+(+this.dataset.r+6)/k:this.getAttribute('x')})});
+ svg.call(zm).on('dblclick.zoom',null);
+ svg.call(zm.transform,d3.zoomIdentity.translate(W/2,H/2).scale(.5).translate(-W/2,-H/2));
+ el.querySelector('.zi').onclick=()=>svg.transition().duration(300).call(zm.scaleBy,2);
+ el.querySelector('.zo').onclick=()=>svg.transition().duration(300).call(zm.scaleBy,.5);
+ fetch(`/static/admin1/${encodeURIComponent(c)}.json`).then(r=>r.ok?r.json():null).then(g=>{if(g)gz.select('path.adm1').attr('d',path(g))}).catch(()=>{});
+}
 
 
 /* ---------- full reactor page ---------- */
