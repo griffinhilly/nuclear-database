@@ -9,7 +9,6 @@ import sys
 import sqlite3
 from flask import Flask, jsonify, request, render_template, redirect, abort
 from datetime import datetime
-from urllib.parse import quote
 from functools import wraps
 from pathlib import Path
 
@@ -249,10 +248,6 @@ def page_meta():
                 return (f"{n} nuclear plant, {r['country']}",
                         f"{n} nuclear power plant in {r['country']}: {r['units']} reactor unit(s), "
                         f"{r['op']} operating. Unit-by-unit status, capacity, dates and generation.")
-        if ep == 'design_page':
-            n = va.get('series', '')
-            return (f"{n} reactor design",
-                    f"{n} reactor design: checked specifications and every reactor built to it.")
         if ep == 'country_detail_page':
             n = va.get('country', '')
             r = query_db("""SELECT COUNT(*) AS units, SUM(CASE WHEN r.status = 'Operational' THEN 1 ELSE 0 END) AS op,
@@ -333,7 +328,6 @@ def sitemap_xml():
         ('/supplier/', "SELECT DISTINCT s.name AS v FROM reactors r JOIN suppliers s ON r.supplier_id = s.id ORDER BY 1"),
         ('/model/', "SELECT DISTINCT design_series AS v FROM reactors WHERE design_series IS NOT NULL AND design_series != '' ORDER BY 1"),
         ('/lineage/', "SELECT slug AS v FROM design_lineages WHERE slug IS NOT NULL ORDER BY 1"),
-        ('/design/', "SELECT design_series AS v FROM design_series_info UNION SELECT design_series FROM design_series_specs ORDER BY 1"),
         ('/planned/', "SELECT DISTINCT project_name AS v FROM planned_reactors WHERE project_name IS NOT NULL ORDER BY 1"),
     ]
     for prefix, sql in groups:
@@ -423,8 +417,6 @@ PAGE_LOOKUPS = {
               "UNION ALL SELECT 1 FROM reactors WHERE LOWER(design_series) = LOWER(?1) LIMIT 1"),
     'lineage': "SELECT 1 FROM design_lineages WHERE slug = ? LIMIT 1",
     'planned': "SELECT 1 FROM planned_reactors WHERE project_name = ? LIMIT 1",
-    'design': ("SELECT 1 FROM design_series_info WHERE design_series = ?1 "
-               "UNION ALL SELECT 1 FROM design_series_specs WHERE design_series = ?1 LIMIT 1"),
 }
 
 def require_found(kind, value):
@@ -2948,88 +2940,6 @@ def print_validation_report():
 def lineages_page():
     """Serve the lineage listing page."""
     return render_template('lineages.html', lineage=lineage_counts())
-
-# Design series page (Madi, 2026-12-19): a spec sheet, no prose. Only values with a recorded check are shown
-# (design_value_sources, migration 049); each carries a numbered source. Reactor-derived rows come from sourced
-# reactor fields (licensed thermal R6, net R5, PRIS supplier).
-DESIGN_FIELDS = [
-    ('Design', [('original_designer', 'Designer', ''), ('origin_country', 'Country of origin', ''),
-                ('technology_type', 'Reactor type', ''), ('generation_label', 'Generation', ''),
-                ('predecessor', 'Developed from', ''), ('first_commercial_year', 'First commercial operation', ''),
-                ('typical_capacity_mwe', 'Typical electrical output', 'MWe')]),
-    ('Core and fuel', [('thermal_power_mwth', 'Thermal power', 'MWt'), ('moderator', 'Moderator', ''),
-                ('coolant', 'Coolant', ''), ('fuel_type', 'Fuel', ''), ('enrichment_pct', 'Enrichment', '%'),
-                ('fuel_assembly_type', 'Fuel assembly', ''), ('number_of_fuel_assemblies', 'Fuel assemblies', ''),
-                ('number_of_control_elements', 'Control elements', ''), ('core_height_m', 'Core height', 'm'),
-                ('core_diameter_m', 'Core diameter', 'm'), ('average_burnup_mwd_per_t', 'Average discharge burnup', 'MWd/t')]),
-    ('Reactor coolant system', [('number_of_coolant_loops', 'Coolant loops', ''),
-                ('operating_pressure_bar', 'Operating pressure', 'bar'), ('inlet_temperature_c', 'Core inlet temperature', '°C'),
-                ('outlet_temperature_c', 'Core outlet temperature', '°C'), ('number_of_steam_generators', 'Steam generators', '')]),
-    ('Turbine', [('number_of_turbines', 'Turbines', ''), ('turbine_speed_rpm', 'Turbine speed', 'rpm'),
-                ('low_pressure_sections', 'Low-pressure sections', ''), ('live_steam_pressure_bar', 'Live steam pressure', 'bar')]),
-]
-LINEAGE_FIELDS = ('original_designer', 'origin_country', 'technology_type')
-
-
-def _fmt(v):
-    if isinstance(v, float):
-        return f"{int(v):,}" if v == int(v) else f"{v:,.2f}".rstrip('0').rstrip('.')
-    if isinstance(v, int):
-        return f"{v:,}" if v >= 10000 else str(v)
-    return str(v)
-
-
-@app.route('/design/<path:series>')
-def design_page(series):
-    require_found('design', series)
-    spec = query_db("SELECT * FROM design_series_specs WHERE design_series = ?", (series,))
-    info = query_db("""SELECT i.*, l.name AS lineage, l.slug, l.original_designer, l.origin_country, l.technology_type
-                       FROM design_series_info i LEFT JOIN design_lineages l ON l.id = i.lineage_id
-                       WHERE i.design_series = ?""", (series,))
-    vals = {}
-    for row in (spec[0] if spec else None, info[0] if info else None):
-        if row:
-            vals.update({k: row[k] for k in row.keys() if row[k] not in (None, '')})
-    lineage = vals.get('lineage')
-    try:
-        checked = {(r['design_series'], r['field']): r['source'] for r in query_db(
-            "SELECT design_series, field, source FROM design_value_sources WHERE design_series IN (?, ?)",
-            (series, lineage or ''))}
-    except sqlite3.Error:
-        checked = {}
-    sources, groups = [], []
-    for title, fields in DESIGN_FIELDS:
-        rows = []
-        for f, label, unit in fields:
-            ck = (lineage, f) if f in LINEAGE_FIELDS else (series, f)
-            if f in vals and ck in checked:
-                src = checked[ck]
-                if src not in sources:
-                    sources.append(src)
-                v = vals[f]
-                link = f"/design/{quote(str(v), safe='')}" if f == 'predecessor' else None
-                rows.append({'l': label, 'v': _fmt(v), 'u': unit, 'n': sources.index(src) + 1, 'link': link})
-        if rows:
-            groups.append({'title': title, 'rows': rows})
-    units = query_db("""SELECT r.id, r.plant_name, r.unit_number, c.name AS country, r.status, r.net_capacity_mw,
-                               r.thermal_capacity_mw, r.grid_connection, s.name AS supplier
-                        FROM reactors r JOIN countries c ON c.id = r.country_id LEFT JOIN suppliers s ON s.id = r.supplier_id
-                        WHERE r.design_series = ? ORDER BY r.grid_connection IS NULL, r.grid_connection, r.plant_name""", (series,))
-
-    def rng(xs, unit):
-        xs = sorted(x for x in xs if x)
-        if not xs:
-            return None
-        return (f"{xs[0]:,.0f}" if xs[0] == xs[-1] else f"{xs[0]:,.0f} to {xs[-1]:,.0f}") + f" {unit}"
-    fleet = [r for r in [
-        ('Reactors of this design', str(len(units)) if units else None),
-        ('Licensed thermal power, by unit', rng([u['thermal_capacity_mw'] for u in units], 'MWt')),
-        ('Net capacity, by unit', rng([u['net_capacity_mw'] for u in units], 'MW')),
-        ('Reactor supplier (PRIS)', ', '.join(sorted({u['supplier'] for u in units if u['supplier']})) or None),
-    ] if r[1]]
-    return render_template('design_detail.html', series=series, lineage=lineage, lineage_slug=vals.get('slug'),
-                           groups=groups, sources=sources, fleet=fleet, units=units, updated=last_updated_day())
-
 
 @app.route('/lineage/<slug>')
 def lineage_detail_page(slug):
