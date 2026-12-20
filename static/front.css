@@ -302,3 +302,13 @@ nav button.theme .sun,[data-theme=dark] nav button.theme .moon{display:none}
 [data-theme=dark] .tree .cur .t1,[data-theme=dark] .tree .cur .t2{fill:#474853}
 [data-theme=dark] .tree a:hover rect{stroke:#FFBF00}
 [data-theme=dark] svg path[fill="#C5D7E7"]{fill:#46579A}
+
+/* Design series page (2026-12-19) */
+.design .ds-h{margin:0 0 6px}.design .cp-right>.ds-h~.ds-h{margin-top:24px}
+.design .ds-v{font-family:var(--ft);font-size:14px;text-align:right}
+.design .ds-n{font-size:9px;margin-left:3px}.design .ds-n a{color:var(--muted);text-decoration:none}
+.design .ds-note{margin-top:8px;color:var(--muted)}
+.ds-src{font-size:13px;line-height:1.5;padding-left:22px;color:var(--ink)}.ds-src li{margin-bottom:4px}
+
+/* Detail pages are not the map: the narrow-screen main{height:62svh;overflow:hidden} rule cut them off (2026-12-19). */
+main.cp{height:auto;overflow:visible;border-bottom:0}

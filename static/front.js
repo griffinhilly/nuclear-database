@@ -404,7 +404,7 @@ function reactorPage(id){Promise.all([fetch('/api/reactors/'+id).then(r=>r.json(
  const rows=[];const add=(l,v,u,link,m)=>{if(v==null||v==='')return;rows.push({l,v,u,link,m})};
  add('Status',`<i class="sw" style="${dot}"></i>${sl[0]}`);
  add('Type',r.technology);add('Model',r.model);
- add('Design series',r.design_series?esc(r.design_series):null,'',r.design_series?`/explore#ds=${encodeURIComponent(r.design_series)}&c=`:null);
+ add('Design series',r.design_series?esc(r.design_series):null,'',r.design_series?`/design/${encodeURIComponent(r.design_series)}`:null);
  add('Net capacity',r.net_capacity_mw!=null?fmt(Math.round(r.net_capacity_mw)):null,'MW');add('Gross capacity',r.gross_capacity_mw!=null?fmt(Math.round(r.gross_capacity_mw)):null,'MW');add('Licensed thermal capacity',r.thermal_capacity_mw!=null?fmt(Math.round(r.thermal_capacity_mw)):null,'MWt');
  add('Construction start',r.construction_start);add('First criticality',r.first_criticality);add('Grid connection',r.grid_connection);add('Commercial operation',r.commercial_operation);
  add('Suspended since',r.suspended_since);add('Permanent shutdown',r.permanent_shutdown);add('Expected start-up',r.status==='Under Construction'?r.expected_operation:null);
@@ -448,7 +448,7 @@ function drawTree(T){const el=$('tree'),N=T.nodes||[];if(!N.length||!T.lineage){
  const links=N.filter(n=>n.predecessor&&pos.has(n.predecessor)).map(n=>{const [x1,y1]=pos.get(n.predecessor),[x2,y2]=pos.get(n.design_series),a=x1+BW,b=y1+BH/2,c=x2,e=y2+BH/2,m=(a+c)/2,on=anc.has(n.design_series);
   return `<path d="M${a},${b} C${m},${b} ${m},${e} ${c},${e}" fill="none" stroke="${on?'#1E2C5B':'#C9CAD0'}" stroke-width="${on?2:1}"/>`}).join('');
  const nodes=N.map(n=>{const [x,y]=pos.get(n.design_series),cur=n.design_series===T.current,onp=anc.has(n.design_series),u=n.units||0;
-  return `<a href="/explore#ds=${encodeURIComponent(n.design_series)}&c=" aria-label="Table of ${esc(n.design_series)} reactors"><g class="tn${cur?' cur':''}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${cur?'#FFBF00':'#fff'}" stroke="${onp?'#1E2C5B':'#D9D9DD'}" stroke-width="${onp?1.5:1}"/>
+  return `<a href="/design/${encodeURIComponent(n.design_series)}" aria-label="Table of ${esc(n.design_series)} reactors"><g class="tn${cur?' cur':''}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" fill="${cur?'#FFBF00':'#fff'}" stroke="${onp?'#1E2C5B':'#D9D9DD'}" stroke-width="${onp?1.5:1}"/>
    <text x="${x+12}" y="${y+23}" class="t1">${esc(n.design_series)}</text>${n.generation_label?`<text x="${x+BW-10}" y="${y+22}" class="t2" text-anchor="end">${esc(n.generation_label)}</text>`:''}<text x="${x+12}" y="${y+43}" class="t2">${u?`${u} reactor${u===1?'':'s'}${n.running?` · ${n.running} running`:''}`:'None in database'}</text></g></a>`}).join('');
  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Design family tree">${links}${nodes}</svg><p class="note">Click a design to see a table of every reactor of that design.</p>`}
 
