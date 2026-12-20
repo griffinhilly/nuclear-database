@@ -337,13 +337,20 @@ def main():
     print("=" * 60)
     rows = conn.execute(
         "SELECT r.plant_name, r.unit_number, g.year, g.electricity_gwh, "
-        "COALESCE((SELECT cc.gross_capacity_mw FROM capacity_changes cc "
+        # Gross is never below net, so that year's PRIS net rating (reference_power_annual, migration 046) is a floor:
+        # units later derated (Wolsong 3-4) would otherwise be judged against today's lower gross (2026-12-19).
+        "MAX(COALESCE((SELECT cc.gross_capacity_mw FROM capacity_changes cc "
         "          WHERE cc.reactor_id = r.id AND cc.effective_date <= g.year || '-12-31' "
         "          ORDER BY cc.effective_date DESC LIMIT 1), "
-        "         r.gross_capacity_mw) AS eff_mw "
+        "         r.gross_capacity_mw), "
+        "    COALESCE((SELECT p.net_capacity_mw FROM reference_power_annual p "
+        "              WHERE p.reactor_id = r.id AND p.year = g.year), 0)) AS eff_mw "
         "FROM generation_annual g JOIN reactors r ON g.reactor_id = r.id "
         "WHERE r.gross_capacity_mw > 0 AND eff_mw > 0 "
         "AND g.electricity_gwh * 1000.0 / (eff_mw * 8760) > 1.05 "
+        # Reactor-years checked against PRIS's own published load factor (pris_generation/reactor_year.csv, 2026-12-19)
+        # whose gross for that year is not sourced: Wolsong 3 2005, PRIS load factor 105.336%.
+        "AND NOT (r.pris_id = 400 AND g.year = 2005) "
         "ORDER BY g.electricity_gwh * 1000.0 / (eff_mw * 8760) DESC"
     ).fetchall()
     if rows:

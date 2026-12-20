@@ -23,6 +23,10 @@ aggregated global reactor record. Each rule below is part of that method and can
 - **R2 Shut-down units (2026-11-27).** Owner and operator mean the company that owned / ran the unit **while it operated**.
   Today's licensee, usually a decommissioning company, goes in a **separate field, "Decommissioning company"**, shown with
   a one-line explanation on the reactor page. (Implementation: new column + page line; see PLAN.md.)
+- **R2a Owner during a unit's life (Madi, 2026-12-19).** Where ownership changed while a unit operated, owner and operator
+  are those **at final shutdown**. A decommissioning firm that bought the licensee company itself (Kewaunee, Vermont
+  Yankee) is today's licensee: it goes in decommissioning_company, and owner stays the operating-era company. The page
+  shows both.
 - **R3 Supplier and constructor (2026-11-27).** Supplier = the reactor design authority (e.g. SNERDI for CAP1000).
   Constructor = the reactor vendor or prime contractor, as most rows already use. Where we know the civil builder, keep it
   as a note so the page can say why (e.g. "civil works: Bouygues"). Field definitions are shown to readers.
@@ -48,7 +52,20 @@ aggregated global reactor record. Each rule below is part of that method and can
 - **R11 Status edge cases (2026-11-27).** Units offline awaiting a continued-operation decision (Hanbit 1-2) = Suspended
   with suspended_since. Restarting units (Palisades) = Suspended. Units in refurbishment (Pickering 5-8) = Operational, as
   Darlington was.
+- **R11a Suspended since, year only (2026-12-19).** When sources give only the year a unit stopped (Zaporizhzhia 1-3,
+  2022), suspended_since holds the year alone, never a guessed day.
+- **R11b Construction start = first concrete (Madi, 2026-12-19).** A unit counts as under construction from a sourced
+  first pour of nuclear-grade concrete, as PRIS does, even before PRIS or WNA list it (Gorakhpur 1). A ceremonial pour
+  that WNA or PRIS say is not first safety-related concrete does not count (Jizzakh SMR 1).
 - **R12 Expected dates that depend on an unmade decision** (Angra 3): blank until the decision.
+
+## Generation (2026-12-19)
+
+- **R23 Store the source's value, negative included (Madi, 2026-12-19).** PRIS negative net generation (station load
+  exceeded output: Dungeness B 1-2 2019-21, Hunterston B 1 2019) is stored as reported, never clamped to 0.
+- **R24 Derived PRIS values give way to reported ones (2026-12-19).** Where a PRIS yearly figure equals utilisation hours x
+  PRIS net MW (an estimate, not a report), the operator association's reported on-grid (net) figure replaces it
+  (China: CNEA via NNSA, Fangchenggang 1-4 2025, Fuqing 1-6 2024-25; Haiyang 1-2 2024, where PRIS held gross).
 
 ## Design and plant
 
