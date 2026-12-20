@@ -247,7 +247,7 @@ let lastFleet='';function fleet(rs,y,key,big){const still=key===lastFleet;lastFl
 const PGEN={};function plantOutput(name,y){const el=$('pgen');if(!el)return;
  const draw=ser=>{if(!$('pgen'))return;const pts=ser.filter(d=>d[1]!=null);if(!pts.length){$('pgen').remove();return}
   const W=352,H=64,x0=pts[0][0],xs=d3.scaleLinear([x0,NOW],[0,W]),mx=d3.max(pts,d=>d[1])||1,ys=d3.scaleLinear([0,mx],[H,4]);
-  const line=d3.line(d=>xs(d[0]),d=>ys(d[1])).curve(d3.curveStepAfter)(pts),area=d3.area(d=>xs(d[0]),H,d=>ys(d[1])).curve(d3.curveStepAfter)(pts);
+  const line=d3.line(d=>xs(d[0]),d=>ys(d[1])).curve(d3.curveLinear)(pts),area=d3.area(d=>xs(d[0]),H,d=>ys(d[1])).curve(d3.curveLinear)(pts);
   const cur=pts.find(d=>d[0]===y),cx=cur?xs(y):null,last=pts[pts.length-1];
   $('pgen').innerHTML=`<span class="cap">Output, TWh a year, ${x0}–${last[0]}</span><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Electricity generated each year"><path d="${area}" fill="#C5D7E7" opacity=".55"/><path d="${line}" fill="none" stroke="#1E2C5B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${cx!==null?`<line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#474853" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/><circle cx="${cx}" cy="${ys(cur[1])}" r="4" fill="#FFBF00" stroke="#1E2C5B" stroke-width="1"/>`:''}</svg><div class="ax"><span>${x0}</span><span>${cur?y+': '+cur[1].toFixed(1)+' TWh':'Peak '+mx.toFixed(1)+' TWh'}</span><span>${last[0]}</span></div>`};
  if(PGEN[name]){draw(PGEN[name]);return}
