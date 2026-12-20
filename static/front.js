@@ -125,7 +125,7 @@ function loop(n){draw(n);if(n-lastC>100&&ctrEl()){lastC=n;ctrEl().textContent=fm
 const tip=$('tip');
 function hit(e){const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=1e9;
  for(const [p,x,y] of PL.vis||[]){const r=radius(Math.max(p.s.rmw+p.s.bmw,p.s.cmw+p.s.smw,300))+5,d=(x-mx)**2+(y-my)**2;if(d<r*r&&d<bd){bd=d;best=p}}return best}
-function summary(s){const a=[];if(s.run)a.push(s.run+' running');if(s.build)a.push(s.build+' being built');if(s.susp)a.push(s.susp+' suspended');if(s.closed)a.push(s.closed+' closed');return a.join(' · ')}
+function summary(s){const a=[];if(s.run)a.push(s.run+' running');if(s.build)a.push(s.build+' under construction');if(s.susp)a.push(s.susp+' suspended');if(s.closed)a.push(s.closed+' closed');return a.join(' · ')}
 function onMove(e){const p=hit(e);hoverPl=p;cv.style.cursor=p?'pointer':'';if(!p)return hideTip();
  tip.innerHTML=`<b>${esc(p.name)}</b>${esc(p.country)}<br>${summary(p.s)}`;tip.style.left=Math.min(innerWidth-270,e.clientX+14)+'px';tip.style.top=(e.clientY+12)+'px';tip.style.opacity=1}
 function hideTip(){tip.style.opacity=0}
@@ -155,13 +155,13 @@ const perfY=(c,k,y)=>{const P=PERF[c]&&PERF[c][k];if(!P)return [null,null];for(l
 function medBuild(o,y){const Y=Math.min(y,CUM.to),b=o.builds.filter(x=>x.gy>Y-10&&x.gy<=Y);return b.length?[d3.median(b,x=>x.yrs),b.length,Y-9,Y]:null}
 const MET={
  run:{t:'Reactors running',u:'',v:(o,y)=>o.years[y-1954].run,g:v=>v.run,g2:v=>v.runmw/1000,u2:'GW',t2:'Capacity running'},
- build:{t:'Reactors being built',u:'',v:(o,y)=>o.years[y-1954].build,g:v=>v.build,g2:v=>v.buildmw/1000,u2:'GW',t2:'Capacity being built'},
+ build:{t:'Reactors under construction',u:'',v:(o,y)=>o.years[y-1954].build,g:v=>v.build,g2:v=>v.buildmw/1000,u2:'GW',t2:'Capacity under construction'},
  susp:{t:'Reactors suspended',u:'',v:(o,y)=>o.years[y-1954].susp,g:v=>v.susp,g2:v=>v.suspmw/1000,u2:'GW',t2:'Capacity suspended'},
  closed:{t:'Reactors closed',u:'',v:(o,y)=>o.years[y-1954].closed,g:v=>v.closed,g2:v=>v.closedmw/1000,u2:'GW',t2:'Capacity closed'},
  cf:{t:'Fleet capacity factor',u:'%'},twh:{t:'Annual generation',u:'TWh'},share:{t:'Share of electricity',u:'%'},
  age:{t:'Average age',u:'years'},bt:{t:'Construction time',u:'years'}};
 function factsHTML(c,y){const o=countrySeries(c),v=o.years[y-1954];
- const rows=[['run','Running',`background:${C.run}`],['build','Being built',`border:2px solid ${C.build}`],['susp','Suspended','background:#9DC1A3;border:1px solid #6E9A76'],['closed','Closed','border:1px solid #9A9BA2']]
+ const rows=[['run','Running',`background:${C.run}`],['build','Under construction',`border:2px solid ${C.build}`],['susp','Suspended','background:#9DC1A3;border:1px solid #6E9A76'],['closed','Closed','border:1px solid #9A9BA2']]
   .filter(([k])=>k!=='susp'||v.susp||o.years.some(x=>x.susp));
  let h=`<div class="facts"><table class="ftab"><thead><tr><th>${y===NOW?'Today':'End of '+y}</th><th>Reactors</th><th>Net GW</th></tr></thead><tbody>${rows.map(([k,l,sw])=>`<tr class="go" data-m="${k}" tabindex="0"><td class="k"><i style="${sw}"></i>${l}</td><td class="n">${v[k]}</td><td class="n">${v[k+'mw']?gw(v[k+'mw']):0}</td></tr>`).join('')}</tbody></table></div>`;
  const [cf,cfy]=perfY(c,'cf',y),[tw,twy]=perfY(c,'twh',y),[sh,shy]=perfY(c,'share',y),mb=medBuild(o,y);
@@ -229,14 +229,14 @@ function metricHTML(c,m,y){const o=countrySeries(c),M=MET[m];CHARTS={};let h=`<b
  return h}
 
 /* ---------- panel ---------- */
-const STL={run:['Running',C.run],build:['Being built',C.build],susp:['Suspended',C.susp],closed:['Closed',C.closed]};
+const STL={run:['Running',C.run],build:['Under construction',C.build],susp:['Suspended',C.susp],closed:['Closed',C.closed]};
 const gw=mw=>{const v=mw/1000;return v>=10?Math.round(v):v>=1?v.toFixed(1):v.toFixed(2)};
-const stats=a=>`<div class="stats"><div class="r"><b>${a[0]}</b><span class="cap">Running</span></div><div><b>${a[1]}</b><span class="cap">GW running</span></div><div><b>${a[2]}</b><span class="cap">Being built</span></div><div><b>${a[3]}</b><span class="cap">${a[4]||'Closed'}</span></div></div>`;
+const stats=a=>`<div class="stats"><div class="r"><b>${a[0]}</b><span class="cap">Running</span></div><div><b>${a[1]}</b><span class="cap">GW running</span></div><div><b>${a[2]}</b><span class="cap">Under construction</span></div><div><b>${a[3]}</b><span class="cap">${a[4]||'Closed'}</span></div></div>`;
 const GWC={};function gwSeries(key,rs){if(GWC[key])return GWC[key];const a=[];for(let yy=1954;yy<=NOW;yy++)a.push([yy,d3.sum(rs,r=>st(r,yy)==='run'?(r.mw||0):0)/1000]);return GWC[key]=a}
 let lastFleet='';function fleet(rs,y,key,big){const still=key===lastFleet;lastFleet=key;const k=t=>rs.filter(r=>st(r,y)===t),run=k('run'),bu=k('build'),su=k('susp'),cl=k('closed');
  const order=[['run',run],['build',bu],['susp',su],['closed',cl]];let n=0;
  const marks=order.map(([c,a])=>a.map(()=>`<li class="${c}" style="animation-delay:${Math.min(n++*12,900)}ms"></li>`).join('')).join('');
- const lab={run:'running',build:'being built',susp:'suspended',closed:'closed'},sw={run:'background:#FFBF00',build:'border:2px solid #DF6336',susp:'background:#9DC1A3;border:1px solid #6E9A76',closed:'border:1px solid #9A9BA2'};
+ const lab={run:'running',build:'under construction',susp:'suspended',closed:'closed'},sw={run:'background:#FFBF00',build:'border:2px solid #DF6336',susp:'background:#9DC1A3;border:1px solid #6E9A76',closed:'border:1px solid #9A9BA2'};
  const keys=order.filter(([c,a])=>a.length).map(([c,a])=>`<span><i style="${sw[c]}"></i>${a.length} ${lab[c]}</span>`).join('');
  const ser=gwSeries(key,rs),first=ser.find(d=>d[1]>0);let sp='';
  if(first){const W=352,H=64,xs=d3.scaleLinear([first[0],NOW],[0,W]),mx=d3.max(ser,d=>d[1])||1,ys=d3.scaleLinear([0,mx],[H,4]),pts=ser.filter(d=>d[0]>=first[0]);
@@ -304,7 +304,7 @@ function togglePlay(){if(playT)return stopPlay();if(year>=NOW)setYear(1954);$('p
  playT=setInterval(()=>{if(year>=NOW)return stopPlay();setYear(year+1)},RM?150:420)}
 function stopPlay(){clearInterval(playT);playT=null;$('play').innerHTML=PLAY;$('play').setAttribute('aria-label','Play the years from 1954')}
 function legend(){let h='';
- if(mode==='status')h+=`<span><i class="sw" style="background:${C.run}"></i>Running</span><span><i class="sw ring"></i>Being built</span><span><i class="sw" style="background:${C.susp};width:7px;height:7px"></i>Suspended</span><span><i class="sw hol"></i>Closed</span><span>Size shows capacity</span>`;
+ if(mode==='status')h+=`<span><i class="sw" style="background:${C.run}"></i>Running</span><span><i class="sw ring"></i>Under construction</span><span><i class="sw" style="background:${C.susp};width:7px;height:7px"></i>Suspended</span><span><i class="sw hol"></i>Closed</span><span>Size shows capacity</span>`;
  else if(mode==='design')h+=DESIGN.map(d=>`<span><i class="sw" style="${d[0]==='OTH'?'border:1px solid '+d[2]:'background:'+d[2]}"></i>${d[1]}</span>`).join('');
  else h+=AGE.map(a=>`<span><i class="sw" style="background:${a[2]}"></i>${a[1]}</span>`).join('')+`<span>Years on the grid</span>`;
  $('legend').innerHTML=h}
@@ -333,7 +333,7 @@ function plantPage(name){fetch('/api/plants/'+encodeURIComponent(name)).then(r=>
  const v=yrs.find(x=>x.y===y)||{run:0,build:0,susp:0,closed:0,runmw:0,buildmw:0,suspmw:0,closedmw:0};
  const U=P.reactors,gen=P.generation_history||[],cfY=P.cf_by_year||{},lastGen=gen.length?gen[gen.length-1]:null;
  const cfYears=Object.keys(cfY).map(Number).sort((a,b)=>a-b),cfLast=cfYears.length?cfYears.at(-1):null;
- const rows=[['run','Running',`background:${C.run}`],['build','Being built',`border:2px solid ${C.build}`],['susp','Suspended','background:#9DC1A3;border:1px solid #6E9A76'],['closed','Closed','border:1px solid #9A9BA2']].filter(([k])=>v[k]||(k!=='susp'&&k!=='build'));
+ const rows=[['run','Running',`background:${C.run}`],['build','Under construction',`border:2px solid ${C.build}`],['susp','Suspended','background:#9DC1A3;border:1px solid #6E9A76'],['closed','Closed','border:1px solid #9A9BA2']].filter(([k])=>v[k]||(k!=='susp'&&k!=='build'));
  const one=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
  let h=`<div class="facts"><table class="ftab"><thead><tr><th>Today</th><th>Units</th><th>Net MW</th></tr></thead><tbody>${rows.map(([k,l,sw])=>`<tr><td class="k"><i style="${sw}"></i>${l}</td><td class="n">${v[k]}</td><td class="n">${v[k+'mw']?fmt(Math.round(v[k+'mw'])):0}</td></tr>`).join('')}</tbody></table></div><ul class="flist">`;
  const li=(id,l,sub,val,u)=>`<li><button data-m="${id}"><span class="l">${l}<small>${sub}</small></span><span class="v">${val}<small>${u}</small></span><span class="ch">›</span></button></li>`;
@@ -365,7 +365,7 @@ function plantPage(name){fetch('/api/plants/'+encodeURIComponent(name)).then(r=>
  // map: this plant highlighted, its neighbours faint
  plantMap(name,P.plant.country);
  // units table
- const lab={run:'Running',build:'Being built',susp:'Suspended',closed:'Closed'},sw={run:`background:${C.run}`,build:`border:2px solid ${C.build}`,susp:'background:#9DC1A3;border:1px solid #6E9A76',closed:'border:1px solid #9A9BA2'};
+ const lab={run:'Running',build:'Under construction',susp:'Suspended',closed:'Closed'},sw={run:`background:${C.run}`,build:`border:2px solid ${C.build}`,susp:'background:#9DC1A3;border:1px solid #6E9A76',closed:'border:1px solid #9A9BA2'};
  const RR=Object.fromEntries(R.map(r=>[r.id,r]));
  const by=u=>{const r=RR[u.id];return r?st(r,y):null};
  const yr=(a,b)=>a&&b?(dec(b)-dec(a)).toFixed(1):'–';
@@ -383,7 +383,7 @@ function plantMap(name,c){const el=$('cp-map');if(!el)return;const W=el.clientWi
 
 
 /* ---------- full reactor page ---------- */
-const STATUS_LAB={Operational:['Running',C.run,1],'Under Construction':['Being built',C.build,0],Suspended:['Suspended',C.susp,1],Shutdown:['Closed','#9A9BA2',0]};
+const STATUS_LAB={Operational:['Running',C.run,1],'Under Construction':['Under construction',C.build,0],Suspended:['Suspended',C.susp,1],Shutdown:['Closed','#9A9BA2',0]};
 function reactorPage(id){Promise.all([fetch('/api/reactors/'+id).then(r=>r.json())]).then(([A])=>{
  const r=A.reactor,L=A.lifetime_stats||{},G=A.generation_history||[],RD=A.reactor_details||{},DS=A.design_specs||{};
  fetch('/api/lineages/tree?series='+encodeURIComponent(r.design_series||'')).then(x=>x.json()).then(T=>drawTree(T)).catch(()=>{$('tree').innerHTML=''});

@@ -680,7 +680,7 @@ def front_payload():
     return payload
 
 
-EXPLORE_STATUS = {'Operational': 'Running', 'Under Construction': 'Being built',
+EXPLORE_STATUS = {'Operational': 'Running', 'Under Construction': 'Under construction',
                   'Suspended': 'Suspended', 'Shutdown': 'Closed'}
 
 
@@ -2992,7 +2992,7 @@ def lineages_list():
 @app.route('/api/lineages/tree')
 def lineage_tree():
     """The design family of one design series, as a tree: every series in its lineage with its
-    predecessor and how many reactors use it (running, being built). ?series=<design series>."""
+    predecessor and how many reactors use it (running, under construction). ?series=<design series>."""
     series = request.args.get('series', '')
     info = query_db("SELECT lineage_id FROM design_series_info WHERE design_series = ?", (series,))
     counts = f"""

@@ -372,7 +372,7 @@ def check_explore(R, get, stats):
     i = e["cols"].index("status")
     from collections import Counter
     n = Counter(r[i] for r in e["rows"])
-    got = (n["Running"], n["Being built"], n["Suspended"], n["Closed"])
+    got = (n["Running"], n["Under construction"], n["Suspended"], n["Closed"])
     want = (stats["operational"]["count"], stats["under_construction"], stats["suspended"], stats["permanently_shutdown"])
     R.check("explore table: status counts = stat cards", got == want, f"explore {got}, cards {want}")
     R.check("explore table: every reactor once", len(e["rows"]) == stats["total_reactors"],
@@ -407,7 +407,7 @@ def check_front(R, get, stats, hist, year):
     f = get("/api/front")
     F = f["fields"]
     w = dict(zip(F, f["fleet"]["_world"][str(year)]))
-    R.check("front page world: running/being built/suspended/closed = stat cards",
+    R.check("front page world: running/under construction/suspended/closed = stat cards",
             (w["run"], w["build"], w["susp"], w["closed"]) == (stats["operational"]["count"], stats["under_construction"],
                                                                stats["suspended"], stats["permanently_shutdown"]),
             f"front {(w['run'], w['build'], w['susp'], w['closed'])}, cards {(stats['operational']['count'], stats['under_construction'], stats['suspended'], stats['permanently_shutdown'])}")
