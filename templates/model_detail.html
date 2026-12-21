@@ -936,7 +936,7 @@
                         .html(`
                             <strong>${s.design_series}</strong> (${s.generation_label || '?'})<br>
                             ${s.reactor_count} reactors: ${s.operational} op, ${s.under_construction} UC, ${s.shutdown} shut<br>
-                            ${s.typical_capacity_mwe ? 'Capacity: ' + s.typical_capacity_mwe + ' MWe<br>' : ''}
+                            ${s.typical_capacity_mwe ? 'Original design output, net (MWe), range across units: ' + s.typical_capacity_mwe + '<br>' : ''}
                             ${s.first_commercial_year ? 'First commercial: ' + s.first_commercial_year + '<br>' : ''}
                             ${s.description ? '<br><em>' + s.description + '</em>' : ''}
                         `);

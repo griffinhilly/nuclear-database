@@ -80,7 +80,7 @@ aggregated global reactor record. Each rule below is part of that method and can
   "cooling pond" → natural-draft tower, 2026-11-27). Estimated or satellite-derived values (Xin'an) are held.
 - **R17 Model recall is never a source** (since Jul 2026, CLAUDE.md rule 7).
 
-## Sources and display (Madi, 2026-12-15; pending Griffin's sign-off)
+## Sources and display (Madi, 2026-12-15; R18 signed by Griffin 2026-12-20, R19-R22 pending his sign-off)
 
 - **R18 Every value traces to a document anyone can check** (IAEA PRIS or IAEA publications, a regulator, a government
   decision, an operator or vendor announcement, trade press or news). Where none exists the value is labelled

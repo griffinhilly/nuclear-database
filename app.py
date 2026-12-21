@@ -2984,7 +2984,7 @@ def lineages_list():
         'suspended': sum(1 for r in u if r['status'] == 'Suspended'),
         'shutdown': sum(1 for r in u if r['status'] == 'Shutdown'),
         'capacity_gw': round(sum(r['net_capacity_mw'] or 0 for r in u if r['status'] == 'Operational') / 1000.0, 1),
-        'series': sorted({r['design_series'] or '(no design series)' for r in u}),
+        'series': sorted({r['design_series'] for r in u if r['design_series']}),
         'reactors': u,
     }
     return jsonify({'lineages': lineages, 'unclassified': unclassified})
