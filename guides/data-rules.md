@@ -23,6 +23,10 @@ aggregated global reactor record. Each rule below is part of that method and can
 - **R2 Shut-down units (2026-11-27).** Owner and operator mean the company that owned / ran the unit **while it operated**.
   Today's licensee, usually a decommissioning company, goes in a **separate field, "Decommissioning company"**, shown with
   a one-line explanation on the reactor page. (Implementation: new column + page line; see PLAN.md.)
+- **R2a Owner during a unit's life (Madi, 2026-12-19).** Where ownership changed while a unit operated, owner and operator
+  are those **at final shutdown**. A decommissioning firm that bought the licensee company itself (Kewaunee, Vermont
+  Yankee) is today's licensee: it goes in decommissioning_company, and owner stays the operating-era company. The page
+  shows both.
 - **R3 Supplier and constructor (2026-11-27).** Supplier = the reactor design authority (e.g. SNERDI for CAP1000).
   Constructor = the reactor vendor or prime contractor, as most rows already use. Where we know the civil builder, keep it
   as a note so the page can say why (e.g. "civil works: Bouygues"). Field definitions are shown to readers.
@@ -48,7 +52,20 @@ aggregated global reactor record. Each rule below is part of that method and can
 - **R11 Status edge cases (2026-11-27).** Units offline awaiting a continued-operation decision (Hanbit 1-2) = Suspended
   with suspended_since. Restarting units (Palisades) = Suspended. Units in refurbishment (Pickering 5-8) = Operational, as
   Darlington was.
+- **R11a Suspended since, year only (2026-12-19).** When sources give only the year a unit stopped (Zaporizhzhia 1-3,
+  2022), suspended_since holds the year alone, never a guessed day.
+- **R11b Construction start = first concrete (Madi, 2026-12-19).** A unit counts as under construction from a sourced
+  first pour of nuclear-grade concrete, as PRIS does, even before PRIS or WNA list it (Gorakhpur 1). A ceremonial pour
+  that WNA or PRIS say is not first safety-related concrete does not count (Jizzakh SMR 1).
 - **R12 Expected dates that depend on an unmade decision** (Angra 3): blank until the decision.
+
+## Generation (2026-12-19)
+
+- **R23 Store the source's value, negative included (Madi, 2026-12-19).** PRIS negative net generation (station load
+  exceeded output: Dungeness B 1-2 2019-21, Hunterston B 1 2019) is stored as reported, never clamped to 0.
+- **R24 Derived PRIS values give way to reported ones (2026-12-19).** Where a PRIS yearly figure equals utilisation hours x
+  PRIS net MW (an estimate, not a report), the operator association's reported on-grid (net) figure replaces it
+  (China: CNEA via NNSA, Fangchenggang 1-4 2025, Fuqing 1-6 2024-25; Haiyang 1-2 2024, where PRIS held gross).
 
 ## Design and plant
 
@@ -62,3 +79,22 @@ aggregated global reactor record. Each rule below is part of that method and can
   with fetched, quoted sources). MEDIUM-confidence fixes ship when the current value is certainly wrong (e.g. Rostov 3/4
   "cooling pond" → natural-draft tower, 2026-11-27). Estimated or satellite-derived values (Xin'an) are held.
 - **R17 Model recall is never a source** (since Jul 2026, CLAUDE.md rule 7).
+
+## Sources and display (Madi, 2026-12-15; R18 signed by Griffin 2026-12-20, R19-R22 pending his sign-off)
+
+- **R18 Every value traces to a document anyone can check** (IAEA PRIS or IAEA publications, a regulator, a government
+  decision, an operator or vendor announcement, trade press or news). Where none exists the value is labelled
+  **REG review**, with a note of how it was settled. Experts (Dirk, Noah) point to sources and catch errors; they are not
+  a source themselves, and Nucleopedia is not cited. This replaces "Noah/Dirk attestations are gospel" (Data Change
+  Protocol 8): values added on their word need a document found, or a REG review note.
+- **R19 REG review values get the three-agent check** (defender, challenger, judge, as in Dec 2026 for Dirk's list).
+  If the judge finds a document, the value takes that source.
+- **R20 "Check with Dirk" is a to-do flag, never a source.** A value he confirms shows as REG review or with the document
+  he points to.
+- **R21 Display.** Values that change or carry headline numbers (status, dates, capacity, owner and operator, generation,
+  expected start-up) show their source on the reactor page. Fixed design facts (vessel maker, containment, cooling, model,
+  design series, constructor, architect-engineer, core specs) show no source on the page but keep a one-line record
+  (document or REG review, and when). No hover-to-see-source.
+- **R22 No bulk download yet.** IAEA terms allow reuse with credit (database terms say "educational and informational
+  use"); WNA reserves all rights and has no database terms, and some capacity values come from WNA (R8). Download waits
+  until the IAEA (PRIS programme) and WNA confirm, and until IAEA OPEX and NEI terms are checked for Dirk's fields.

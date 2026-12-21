@@ -340,18 +340,38 @@
             </div>
 
             <div class="methodology-card">
+                <h3>Capacity Basis (Net Everywhere)</h3>
+                <p>
+                    All headline capacity totals, historical installed capacity curves, fleet weighting, and capacity
+                    factors use <strong>net electrical capacity (MWe / GWe)</strong>, matching IAEA PRIS Reference Unit
+                    Power, WNA, and US EIA conventions. Gross electrical capacity and licensed thermal capacity (MWt)
+                    are shown as secondary specifications on reactor pages. Historical net ratings come from IAEA PRIS
+                    yearly Reference Unit Power (<code>reference_power_annual</code>), so uprates and late-life derates
+                    are reflected in both capacity factors and historical GW charts.
+                </p>
                 <h3>Capacity Factor Calculation</h3>
-                <p>
-                    Capacity factors are computed at query time from PRIS generation data:
-                </p>
                 <p style="padding-left: 20px;">
-                    <code>CF = Electricity (GWh) / (Effective Gross Capacity (MW) / 1000 x 8760) x 100%</code>
+                    <code>CF = Net generation (GWh) / (Net rating in effect (MW) x hours in operation / 1000) x 100%</code>
                 </p>
                 <p>
-                    For reactors with documented capacity changes (uprates or derates), the effective gross capacity
-                    for each year is the most recent capacity in effect at year-end. For all other reactors, the
-                    current gross capacity is used. This assumes a full calendar year (8,760 hours). First-year and
-                    final-year capacity factors may be low due to partial-year operation.
+                    Generation is net (IAEA PRIS, with EIA-923 overrides where US unit-years differ by &gt;2%), paired
+                    with each reactor's net rating in effect that year. As in IAEA PRIS, trial operation is left out:
+                    counting starts on 1 January after commercial operation (or at grid connection when no separate
+                    commercial operation date exists) and runs to permanent shutdown. Full idle and suspended years
+                    with a sourced 0-GWh IAEA PRIS record count as 0% for both still-suspended and restarted units. Small values above 100% can occur in cold
+                    cooling-water conditions and are not capped. Lifetime and fleet figures are capacity-weighted:
+                    total net generation divided by total potential generation. World and country annual TWh and
+                    electricity-share charts use Ember and Energy Institute gross generation so numerator and
+                    denominator are like-for-like.
+                </p>
+                <h3>Average Age</h3>
+                <p>
+                    Years since first grid connection, averaged over running reactors and weighted by net capacity
+                    (matching the fleet capacity factor weighting).
+                </p>
+                <h3>Construction Time</h3>
+                <p>
+                    Construction start (first concrete) to grid connection, including any pauses.
                 </p>
             </div>
 
@@ -401,8 +421,8 @@
 
             <div class="source-card">
                 <div class="source-desc">
-                    <p><strong>Reactor specifications and status:</strong> Checked against the IAEA PRIS database in October 2026; earlier checks against WNA and Wikipedia.</p>
-                    <p style="margin-top: 6px;"><strong>Reactor-level generation:</strong> IAEA PRIS annual electricity generation, 1954&ndash;2025 (incomplete for recent years).</p>
+                    <p><strong>Reactor specifications and status:</strong> Checked against the IAEA PRIS API and independent sources through December 2026.</p>
+                    <p style="margin-top: 6px;"><strong>Reactor-level generation &amp; yearly net ratings:</strong> IAEA PRIS annual electricity generation and Reference Unit Power, 1954&ndash;2025 (pulled December 2026; EIA-923 overrides for US unit-years differing by &gt;2%).</p>
                     <p style="margin-top: 6px;"><strong>World generation totals:</strong> Ember and Energy Institute Statistical Review (via Our World in Data), retrieved 14 October 2026.</p>
                     <p style="margin-top: 6px;"><strong>Planned reactors:</strong> WNA, IAEA PRIS, and news sources as of March 2026.</p>
                     <p style="margin-top: 6px;"><strong>Under construction:</strong> Checked against IAEA PRIS (October 2026).</p>

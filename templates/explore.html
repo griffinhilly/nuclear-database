@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ meta_title }}</title>
+{% include '_meta.html' %}
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#474853;--muted:#6C6D75;--rule:#DADADD;--rule2:#ECECEE;--bg:#F4F4F4;--y:#FFBF00;--ochre:#996A00;--navy:#1E2C5B;--po:#C5D7E7;--ve:#DF6336;
+ --ft:"Forma DJR Text","Public Sans",-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;--fm:"Forma DJR Micro","Public Sans",-apple-system,system-ui,Arial,sans-serif;--fd:"Forma DJR Display","Public Sans",-apple-system,system-ui,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ft);letter-spacing:.02em;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.cap{font-family:var(--fm);font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+header{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 16px;background:#fff;border-bottom:1px solid var(--rule)}
+header img{height:30px;display:block}
+nav{display:flex;gap:22px;align-items:center}
+nav a,nav button.t{font-family:var(--fm);font-size:12px;text-transform:uppercase;letter-spacing:.16em;text-decoration:none;color:var(--ink)}
+nav a.go{background:var(--y);padding:11px 16px}
+nav button.t{background:none;border:0;padding:0;cursor:pointer}footer a{color:var(--po);text-decoration:none}
+main{max-width:1400px;margin:0 auto;padding:26px 24px 60px}
+.crumb a{color:var(--ochre);text-decoration:none}
+h1{font-family:var(--fd);font-weight:400;font-size:34px;text-transform:uppercase;letter-spacing:.12em;margin:10px 0 20px}
+.panel{background:#fff;border:1px solid var(--rule);padding:16px 18px;display:grid;gap:14px}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start}
+.row>.cap{padding-top:7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:#fff;padding:4px 10px;border-radius:999px;cursor:pointer;font-size:13px}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.on{background:#FFF4D6;border-color:#E8C15A}
+.chip .x{border:0;background:none;padding:0 0 0 2px;cursor:pointer;color:inherit;opacity:.7}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block;box-sizing:border-box}
+.add{border:1px dashed #B9BAC0;background:none;padding:4px 10px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--muted)}
+.add:hover{border-color:var(--ochre);color:var(--ochre)}
+.add.prim{border:1px solid var(--y);background:var(--y);color:var(--ink);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--rule)}.seg button{border:0;background:#fff;padding:5px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.cselect{position:relative}.cselect input{border:1px dashed #B9BAC0;border-radius:999px;padding:4px 12px;width:160px;font-size:13px;background:#fff}
+.sum{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 8px}
+.sum b{font-family:var(--fd);font-weight:400;font-size:22px}
+.wrap{overflow:auto;background:#fff;border:1px solid var(--rule);max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--rule);text-align:left;padding:0;vertical-align:bottom}
+th button{all:unset;cursor:pointer;display:block;padding:10px;font-family:var(--fm);font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+th.n button{text-align:right}
+th small{display:block;font-family:var(--ft);text-transform:none;letter-spacing:0;font-size:10px;color:#9A9BA2;margin-top:2px}
+td{padding:7px 10px;border-bottom:1px solid var(--rule2);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+td.n{text-align:right}
+td.e{color:#B9BAC0}
+td a{color:var(--navy);font-weight:700;text-decoration:none}td a.u{font-weight:400;color:var(--navy);border:1px solid var(--rule);padding:0 6px;margin-left:4px}td a:hover{color:var(--ochre)}
+tr:hover td{background:#FAFAFB}
+.sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;box-sizing:border-box}
+/* add-variables drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:#fff;border-left:1px solid var(--rule);box-shadow:-8px 0 24px rgba(30,44,91,.08);transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;z-index:10}
+.drawer.open{transform:none}
+.dh{padding:18px 20px 10px;border-bottom:1px solid var(--rule)}
+.dh h2{margin:0 0 10px;font-family:var(--fd);font-weight:400;font-size:20px;text-transform:uppercase;letter-spacing:.1em;display:flex;justify-content:space-between}
+.dh h2 button{border:0;background:none;font-size:22px;cursor:pointer;line-height:1}
+.dh input{width:100%;padding:8px 10px;border:1px solid var(--rule)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.tabs button{border:1px solid var(--rule);background:#fff;padding:4px 10px;cursor:pointer;font-size:12px}
+.tabs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.vars{overflow:auto;padding:6px 20px 20px;flex:1}
+.vg{margin-top:14px}.vg>.cap{display:block;margin-bottom:4px;color:var(--ink)}
+.v{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule2);cursor:pointer}
+.v input{margin:0}
+.v .l small{display:inline-block;margin-left:6px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--ochre);border:1px solid #E8C15A;padding:0 5px}
+.v .c{font-size:12px;color:var(--muted);text-align:right;min-width:150px}
+.bar{display:inline-block;width:46px;height:5px;background:var(--rule2);vertical-align:middle;margin-left:8px;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--navy)}
+.df{padding:12px 20px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center}
+.df button{border:0;background:var(--navy);color:#fff;padding:9px 16px;cursor:pointer}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+footer{display:flex;justify-content:space-between;padding:12px 16px;background:var(--navy);color:var(--po)}
+@media (max-width:700px){.row{grid-template-columns:1fr}.row>.cap{padding:0}}
+nav button.theme{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+nav button.theme:hover{border-color:var(--y);color:var(--ochre)}nav button.theme svg{width:17px;height:17px}
+nav button.theme .sun,[data-theme=dark] nav button.theme .moon{display:none}[data-theme=dark] nav button.theme .sun{display:block}
+/* dark mode: same colours as front.css */
+[data-theme=dark]{color-scheme:dark;--ink:#F4F4F4;--muted:#BFC5DA;--rule:#36457C;--rule2:#2C3A6B;--bg:#1E2C5B;--ochre:#FFBF00;--navy:#F4F4F4}
+[data-theme=dark] header{background:#131C3D;border-color:#2C3A6B}[data-theme=dark] header img{filter:brightness(0) invert(1)}
+[data-theme=dark] nav a.go{color:#474853}
+[data-theme=dark] .panel,[data-theme=dark] .wrap,[data-theme=dark] th,[data-theme=dark] .drawer,[data-theme=dark] .chip,[data-theme=dark] .seg button,[data-theme=dark] .tabs button,[data-theme=dark] .cselect input,[data-theme=dark] .dh input{background:#26356B;color:#F4F4F4}
+[data-theme=dark] .chip[aria-pressed=true],[data-theme=dark] .seg button[aria-pressed=true],[data-theme=dark] .tabs button[aria-pressed=true]{background:#F4F4F4;border-color:#F4F4F4;color:#1E2C5B}
+[data-theme=dark] .chip.on{background:#4A4320;border-color:#E8C15A}
+[data-theme=dark] tr:hover td{background:#2C3A6B}
+[data-theme=dark] td.e,[data-theme=dark] th small{color:#7F8AB0}
+[data-theme=dark] .df button{background:#FFBF00;color:#474853}
+[data-theme=dark] footer{background:#131C3D}
+[data-theme=dark] .reg-correct-dialog{color-scheme:light;background:#fff}
+[hidden]{display:none!important}
+</style>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+</head>
+<body>
+<header><a href="/" aria-label="Global Nuclear Database home"><img src="{{ url_for('static', filename='reg-v2-logo-main.svg') }}" alt="Radiant Energy Group"></a>
+<nav><button type="button" class="theme" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><a href="/sources">Sources</a><button type="button" class="t" id="reg-correct-open">Submit a correction</button><a class="go" href="/explore">Explore the data →</a></nav></header>
+<main>
+ <div class="crumb cap"><a href="/">World</a> / <span style="color:var(--ink)">Explore reactors</span></div>
+ <h1>Explore reactors</h1>
+ <div class="panel">
+  <div class="row" id="dsrow" hidden><span class="cap">Design</span><div class="chips" id="dsc"></div></div>
+  <div class="row"><span class="cap">Countries</span><div class="chips" id="countries"></div></div>
+  <div class="row"><span class="cap">Status</span><div class="chips" id="status"></div></div>
+  <div class="row"><span class="cap">Type</span><div class="chips" id="types"></div></div>
+  <div class="row"><span class="cap">One row per</span><div><span class="seg" id="by"><button data-b="r">Reactor</button><button data-b="p">Plant</button></span></div></div>
+  <div class="row"><span class="cap">Variables</span><div class="chips" id="cols"></div></div>
+ </div>
+ <div class="sum"><span><b id="n"></b> <span class="cap" id="nlab"></span></span><span class="cap" id="ncol"></span></div>
+ <div class="wrap"><table id="t"></table></div>
+ <p class="note">Plant names open the plant page; the unit number opens the reactor page. Per-design variables describe the reactor's design series; a range means units of that design differ. Capacity factor: net generation ÷ (net capacity × hours in operation).</p>
+</main>
+<footer class="cap"><span>Updated {{ updated }}</span><span><a href="/sources">Sources and methods</a></span></footer>
+
+<aside class="drawer" id="drawer" aria-label="Add variables">
+ <div class="dh"><h2>Add variables <button id="dclose" aria-label="Close">×</button></h2>
+  <input id="vq" type="search" placeholder="Search variables: vessel, burnup, owner…">
+  <div class="tabs" id="tabs"></div></div>
+ <div class="vars" id="vars"></div>
+ <div class="df"><span class="cap" id="dcount"></span><button id="ddone">Show table</button></div>
+</aside>
+{% include '_reg_correct.html' %}
+<script>
+(function(){
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=new Intl.NumberFormat('en'),SITE='';
+// variable catalogue: key, label, group, kind (t text, n number, d date), design (per design series)
+const V=[
+ ['name','Reactor','Basics','t'],['country','Country','Basics','t'],['status','Status','Basics','t'],['tech','Type','Basics','t'],['net_capacity_mw','Net capacity (MW)','Basics','n'],['grid_connection','Grid connection','Basics','d'],
+ ['state_province','State or province','Location','t'],['site_location','Site','Location','t'],['latitude','Latitude','Location','n'],['longitude','Longitude','Location','n'],['pris_id','IAEA PRIS ID','Location','n'],
+ ['construction_start','Construction start','Dates','d'],['first_criticality','First criticality','Dates','d'],['commercial_operation','Commercial operation','Dates','d'],['suspended_since','Suspended since','Dates','d'],['permanent_shutdown','Permanent shutdown','Dates','d'],['licensed_until','Licensed until','Dates','d'],['planned_retirement','Planned retirement','Dates','t'],['planned_retirement_basis','Retirement basis','Dates','t'],['expected_operation','Expected start-up','Dates','t'],['commissioning_milestone','Commissioning milestone','Dates','t'],
+ ['thermal_capacity_mw','Licensed thermal capacity (MWt)','Capacity','n'],['gross_capacity_mw','Gross capacity (MW)','Capacity','n'],['reference_power_mw','Reference power (MW)','Capacity','n'],['orig_gross','Original gross capacity (MW)','Capacity','n'],['uprates','Capacity changes','Capacity','n'],
+ ['model','Model','Design','t'],['design_series','Design series','Design','t'],['lineage','Design family','Design','t'],['generation_label','Generation','Design','t',1],['predecessor','Predecessor design','Design','t',1],['typical_capacity_mwe','Original design output, net (MWe), range across units','Design','n',1],['containment_type','Containment','Design','t'],['cooling_type','Cooling','Design','t'],
+ ['fuel_type','Fuel','Reactor core','t',1],['enrichment_pct','Enrichment (%)','Reactor core','n',1],['average_burnup_mwd_per_t','Average burnup (MWd/t)','Reactor core','n',1],['moderator','Moderator','Reactor core','t',1],['coolant','Coolant','Reactor core','t',1],['number_of_coolant_loops','Coolant loops','Reactor core','n',1],['operating_pressure_bar','Operating pressure (bar)','Reactor core','n',1],['inlet_temperature_c','Inlet temperature (°C)','Reactor core','n',1],['outlet_temperature_c','Outlet temperature (°C)','Reactor core','n',1],['core_height_m','Core height (m)','Reactor core','n',1],['core_diameter_m','Core diameter (m)','Reactor core','n',1],['number_of_fuel_assemblies','Fuel assemblies','Reactor core','n',1],['fuel_assembly_type','Fuel assembly type','Reactor core','t',1],['number_of_control_elements','Control elements','Reactor core','n',1],
+ ['number_of_steam_generators','Steam generators','Steam and turbine','n',1],['number_of_turbines','Turbines','Steam and turbine','n',1],['turbine_speed_rpm','Turbine speed (rpm)','Steam and turbine','n',1],['live_steam_pressure_bar','Live steam pressure (bar)','Steam and turbine','n',1],['low_pressure_sections','Low-pressure sections','Steam and turbine','n',1],
+ ['supplier','Reactor supplier','Supply chain','t'],['constructor','Constructor','Supply chain','t'],['architect_engineer','Architect-engineer','Supply chain','t'],['turbine_supplier','Turbine supplier','Supply chain','t'],['pressure_vessel_manufacturer','Pressure-vessel maker','Supply chain','t'],['decommissioning_company','Decommissioning company','Supply chain','t'],
+ ['owner','Owner','Ownership','t'],['operator','Operator','Ownership','t'],
+ ['cf_last','Capacity factor, latest year (%)','Performance','n'],['cf_life','Lifetime capacity factor (%)','Performance','n'],['gwh_last','Generation, latest year (GWh)','Performance','n'],['twh_life','Lifetime generation (TWh)','Performance','n'],['lifetime_load_factor','Lifetime load factor, PRIS (%)','Performance','n'],
+ ['build_years','Construction time (years)','Construction and age','n'],['age','Age (years)','Construction and age','n'],
+].map(a=>({k:a[0],l:a[1],g:a[2],kind:a[3],design:!!a[4]}));
+const VK=Object.fromEntries(V.map(v=>[v.k,v]));
+const GROUPS=[...new Set(V.map(v=>v.g))];
+const BASE=['name','status','tech','net_capacity_mw','grid_connection','country'];
+const STATUS=[['Running','background:#FFBF00'],['Under construction','border:2px solid #DF6336'],['Suspended','background:#9DC1A3;border:1px solid #6E9A76'],['Closed','border:1px solid #9A9BA2']];
+const SW=Object.fromEntries(STATUS);
+let R=[],COUNTRIES=[];
+// state (kept in the address so a table can be shared)
+const S={c:['USA'],s:STATUS.map(x=>x[0]),t:[],ds:[],by:'r',cols:BASE.slice(),sort:'name',dir:1};
+function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(h.has('ds'))S.ds=h.get('ds').split(',').filter(Boolean);if(h.has('c'))S.c=h.get('c')?h.get('c').split(','):[];else if(S.ds.length)S.c=[];if(h.has('s'))S.s=h.get('s').split(',').filter(Boolean);if(h.has('t'))S.t=h.get('t').split(',').filter(Boolean);if(h.has('by'))S.by=h.get('by');if(h.has('cols'))S.cols=h.get('cols').split(',').filter(k=>VK[k]);if(h.has('sort'))S.sort=h.get('sort')}
+function writeHash(){const h=new URLSearchParams({c:S.c.join(','),ds:S.ds.join(','),s:S.s.join(','),t:S.t.join(','),by:S.by,cols:S.cols.join(','),sort:S.sort});history.replaceState(null,'','#'+h.toString())}
+fetch('/api/explore').then(r=>r.json()).then(D=>{V.forEach(v=>{if(v.k==='cf_last')v.l=`Capacity factor ${D.last_year} (%)`;if(v.k==='gwh_last')v.l=`Generation ${D.last_year} (GWh)`});R=D.rows.map(a=>Object.fromEntries(D.cols.map((k,i)=>[k,a[i]])));COUNTRIES=[...new Set(R.map(r=>r.country))].sort();readHash();draw()});
+
+const filtered=()=>R.filter(r=>(!S.ds.length||S.ds.includes(r.design_series))&&(!S.c.length||S.c.includes(r.country))&&S.s.includes(r.status)&&(!S.t.length||S.t.includes(r.tech)));
+function rollup(rs){const g=new Map();rs.forEach(r=>{const k=r.plant_name+'|'+r.country;if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
+ return [...g.values()].map(us=>{const o={name:us[0].plant_name,_units:us.length,_plant:true};
+  V.forEach(v=>{if(v.k==='name')return;const vals=us.map(u=>u[v.k]).filter(x=>x!=null&&x!=='');
+   if(!vals.length){o[v.k]=null;return}
+   if(v.k==='status'){const c={};vals.forEach(x=>c[x]=(c[x]||0)+1);o.status=STATUS.map(s=>s[0]).filter(s=>c[s]).map(s=>c[s]+' '+s.toLowerCase()).join(' · ');o._st=STATUS.map(s=>s[0]).find(s=>c[s]);return}
+   if(['gross_capacity_mw','net_capacity_mw','thermal_capacity_mw','reference_power_mw','gwh_last','twh_life','uprates'].includes(v.k)){o[v.k]=Math.round(vals.reduce((a,b)=>a+ +b,0)*10)/10;return}
+   if(v.kind==='d'){o[v.k]=vals.sort()[0];return}
+   if(v.kind==='n'&&vals.every(x=>typeof x==='number')){o[v.k]=Math.round(vals.reduce((a,b)=>a+ +b,0)/vals.length*10)/10;return}
+   o[v.k]=[...new Set(vals)].join(', ')});return o})}
+
+function draw(){writeHash();const rs=filtered(),rows=S.by==='p'?rollup(rs):rs.map(r=>Object.assign({_st:r.status},r));
+ // design filter (from a reactor page's design family tree)
+ $('dsrow').hidden=!S.ds.length;$('dsc').innerHTML=S.ds.map(d=>`<span class="chip on">${esc(d)}<button class="x" data-rds="${esc(d)}" aria-label="Remove ${esc(d)}">×</button></span>`).join('');
+ $('dsc').querySelectorAll('[data-rds]').forEach(b=>b.onclick=()=>{S.ds=S.ds.filter(d=>d!==b.dataset.rds);draw()});
+ // countries
+ $('countries').innerHTML=(S.c.length?S.c.map(c=>`<span class="chip on">${esc(c)}<button class="x" data-rc="${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join(''):`<span class="chip on">All countries</span>`)+
+  `<span class="cselect"><input id="cadd" list="clist" placeholder="+ Add a country"><datalist id="clist">${COUNTRIES.filter(c=>!S.c.includes(c)).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></span>`+
+  (S.c.length?`<button class="add" id="call">All countries</button>`:'');
+ $('countries').querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{S.c=S.c.filter(c=>c!==b.dataset.rc);draw()});
+ const ca=$('cadd');ca.onchange=()=>{if(COUNTRIES.includes(ca.value)&&!S.c.includes(ca.value)){S.c.push(ca.value);draw()}};
+ if($('call'))$('call').onclick=()=>{S.c=[];draw()};
+ // status, types (counts reflect the other filters)
+ const base=R.filter(r=>(!S.ds.length||S.ds.includes(r.design_series))&&(!S.c.length||S.c.includes(r.country)));
+ $('status').innerHTML=STATUS.map(([s,sw])=>`<button class="chip" aria-pressed="${S.s.includes(s)}" data-s="${s}"><i style="${sw}"></i>${s} <span style="opacity:.7">${base.filter(r=>r.status===s).length}</span></button>`).join('');
+ $('status').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s;S.s=S.s.includes(s)?S.s.filter(x=>x!==s):[...S.s,s];draw()});
+ const types=[...new Set(base.map(r=>r.tech).filter(Boolean))].sort((a,b)=>base.filter(r=>r.tech===b).length-base.filter(r=>r.tech===a).length);
+ $('types').innerHTML=`<button class="chip" aria-pressed="${!S.t.length}" data-t="">All</button>`+types.map(t=>`<button class="chip" aria-pressed="${S.t.includes(t)}" data-t="${t}">${t} <span style="opacity:.7">${base.filter(r=>r.tech===t).length}</span></button>`).join('');
+ $('types').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t;S.t=!t?[]:S.t.includes(t)?S.t.filter(x=>x!==t):[...S.t,t];draw()});
+ $('by').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.b===S.by);b.onclick=()=>{S.by=b.dataset.b;draw()}});
+ // variables
+ $('cols').innerHTML=S.cols.map(k=>`<span class="chip">${esc(VK[k].l)}${k==='name'?'':`<button class="x" data-rm="${k}" aria-label="Remove ${esc(VK[k].l)}">×</button>`}</span>`).join('')+`<button class="add prim" id="addv">+ Add variables</button>`+(S.cols.join()!==BASE.join()?`<button class="add" id="reset">Reset to base</button>`:'');
+ $('cols').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.cols=S.cols.filter(k=>k!==b.dataset.rm);draw()});
+ $('addv').onclick=openDrawer;if($('reset'))$('reset').onclick=()=>{S.cols=BASE.slice();draw()};
+ // table
+ const cols=S.cols,v0=VK[S.sort]?S.sort:'name';
+ const val=(r,k)=>k==='status'&&r._plant?STATUS.findIndex(s=>s[0]===r._st):k==='status'?STATUS.findIndex(s=>s[0]===r.status):r[k];
+ rows.sort((a,b)=>{const A=val(a,v0),B=val(b,v0);if(A==null&&B==null)return 0;if(A==null)return 1;if(B==null)return -1;return (typeof A==='number'&&typeof B==='number'?A-B:String(A).localeCompare(String(B)))*S.dir});
+ const cell=(r,k)=>{const v=r[k],kind=VK[k].kind;if(v==null||v==='')return `<td class="e${kind==='n'?' n':''}">–</td>`;
+  if(k==='name')return r._plant?`<td><a href="${SITE}/plant/${encodeURIComponent(v)}">${esc(v)}</a> <span class="cap">${r._units}</span></td>`:`<td><a href="${SITE}/plant/${encodeURIComponent(r.plant_name)}">${esc(r.plant_name)}</a> <a class="u" href="${SITE}/reactor/${r.id}" title="Reactor page">${esc(r.unit_number||'')}</a></td>`;
+  if(k==='status')return `<td><i class="sw" style="${SW[r._st]||''}"></i>${esc(v)}</td>`;
+  if(kind==='n')return `<td class="n">${typeof v==='number'?fmt.format(v):esc(v)}</td>`;
+  return `<td class="${kind==='d'?'n':''}" title="${esc(v)}">${esc(v)}</td>`};
+ $('t').innerHTML=`<thead><tr>${cols.map(k=>`<th class="${VK[k].kind!=='t'?'n':''}"><button data-k="${k}">${k==='name'&&S.by==='p'?'Plant':esc(VK[k].l)}${k===v0?(S.dir>0?' ↑':' ↓'):''}${VK[k].design?'<small>per design</small>':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(k=>cell(r,k)).join('')}</tr>`).join('')}</tbody>`;
+ $('t').querySelectorAll('th button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(S.sort===k)S.dir=-S.dir;else{S.sort=k;S.dir=1}draw()});
+ $('n').textContent=fmt.format(rows.length);$('nlab').textContent=S.by==='p'?(rows.length===1?'plant':'plants')+` · ${rs.length} reactors`:(rows.length===1?'reactor':'reactors');
+ $('ncol').textContent=`${cols.length} of ${V.length} variables`;
+ if($('drawer').classList.contains('open'))drawVars();
+}
+// drawer
+let tab='All';
+function openDrawer(){$('drawer').classList.add('open');drawVars();$('vq').focus()}
+function closeDrawer(){$('drawer').classList.remove('open')}
+$('dclose').onclick=closeDrawer;$('ddone').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+$('vq').oninput=drawVars;
+function drawVars(){const rs=filtered(),n=rs.length,q=$('vq').value.trim().toLowerCase();
+ $('tabs').innerHTML=['All',...GROUPS].map(g=>`<button aria-pressed="${g===tab}" data-g="${g}">${g}</button>`).join('');
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.g;drawVars()});
+ const show=V.filter(v=>v.k!=='name'&&(tab==='All'||v.g===tab)&&(!q||v.l.toLowerCase().includes(q)||v.g.toLowerCase().includes(q)));
+ const groups=GROUPS.filter(g=>show.some(v=>v.g===g));
+ $('vars').innerHTML=groups.map(g=>`<div class="vg"><span class="cap">${g}</span>${show.filter(v=>v.g===g).map(v=>{const have=rs.filter(r=>r[v.k]!=null&&r[v.k]!=='').length,p=n?have/n:0;
+  return `<label class="v"><input type="checkbox" data-k="${v.k}" ${S.cols.includes(v.k)?'checked':''}><span class="l">${esc(v.l)}${v.design?'<small>per design</small>':''}</span><span class="c">${fmt.format(have)} of ${fmt.format(n)}<span class="bar"><i style="width:${p*100}%"></i></span></span></label>`}).join('')}</div>`).join('')||'<p class="note">No variable matches that search.</p>';
+ $('vars').querySelectorAll('input').forEach(i=>i.onchange=()=>{const k=i.dataset.k;S.cols=i.checked?[...S.cols,k]:S.cols.filter(x=>x!==k);draw()});
+ $('dcount').textContent=`${S.cols.length} variables shown · completeness for the ${fmt.format(n)} reactors selected`}
+})();
+</script>
+</body>
+</html>

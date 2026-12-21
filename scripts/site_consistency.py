@@ -172,8 +172,13 @@ def affected_surfaces(sql_text):
 # Conflicts researched on 2026-10-14 where no source settles the value (audit/capacity_conflicts_2026-10-14.psv).
 # They stay visible as WARN until resolved; remove a name once its values are sourced and fixed.
 KNOWN_CAPACITY_CONFLICTS = {"Bruce 1", "Bruce 2", "Turkey Point 3", "Turkey Point 4", "Quad Cities 2"}
-# Research-scale units that IAEA PRIS itself reports with net = gross.
-NET_EQUALS_GROSS_AS_REPORTED = {"GE Vallecitos 1", "Saxton 1"}
+# Units that IAEA PRIS itself reports with netElectricalCapacity == grossElectricalCapacity.
+NET_EQUALS_GROSS_AS_REPORTED = {
+    "GE Vallecitos 1", "Saxton 1", "Piqua 1",
+    "Kuosheng (Second) 1", "Kuosheng (Second) 2",
+    "Darlington SMR 1", "Lianjiang 1", "Lianjiang 2",
+    "Lufeng 1", "Ningde 5", "Taipingling 3", "Taipingling 4",
+}
 
 
 class Report:
@@ -279,6 +284,9 @@ def run_checks(db_path, browser=True, all_reactor_pages=False, port=5021):
     check_chart_fields(R, get, q)
     check_planned(R, get, q)
     check_launch_plumbing(R, c, site)
+    check_front(R, get, stats, hist, year)
+    check_map_positions(R, get)
+    check_explore(R, get, stats)
 
     # --- Data invariants the charts rely on ---
     bad = q("""SELECT r.plant_name || ' ' || r.unit_number, r.gross_capacity_mw, cc.gross_capacity_mw
@@ -358,6 +366,66 @@ def run_checks(db_path, browser=True, all_reactor_pages=False, port=5021):
     return R
 
 
+def check_explore(R, get, stats):
+    """Table builder (/api/explore): one row per reactor, status counts match the stat cards."""
+    e = get("/api/explore")
+    i = e["cols"].index("status")
+    from collections import Counter
+    n = Counter(r[i] for r in e["rows"])
+    got = (n["Running"], n["Under construction"], n["Suspended"], n["Closed"])
+    want = (stats["operational"]["count"], stats["under_construction"], stats["suspended"], stats["permanently_shutdown"])
+    R.check("explore table: status counts = stat cards", got == want, f"explore {got}, cards {want}")
+    R.check("explore table: every reactor once", len(e["rows"]) == stats["total_reactors"],
+            f"{len(e['rows'])} rows, {stats['total_reactors']} reactors")
+
+
+def check_map_positions(R, get):
+    """Map dots sit where the database puts each unit (Wikipedia GeoData coordinates, the same ones the
+    original Leaflet map used). The front page draws one dot per plant at the mean of its units, so every
+    unit must be within 0.5 km of its plant's dot (Madi/Griffin 2026-12-16: keep the current site's locations)."""
+    import math
+    from collections import defaultdict
+    f = get("/api/front")
+    C = f["cols"]; ip, ic, ila, ilo = C.index("plant"), C.index("country"), C.index("lat"), C.index("lon")
+    g = defaultdict(list)
+    for r in f["r"]:
+        if r[ila] is not None:
+            g[(r[ip], r[ic])].append((r[ila], r[ilo]))
+    worst, where = 0.0, ""
+    for k, u in g.items():
+        mla = sum(a for a, _ in u) / len(u); mlo = sum(b for _, b in u) / len(u)
+        for a, b in u:
+            d = 6371 * math.radians(math.hypot(a - mla, (b - mlo) * math.cos(math.radians(mla))))
+            if d > worst:
+                worst, where = d, f"{k[0]} ({k[1]})"
+    R.check("map: every plant dot within 0.5 km of its units' coordinates", worst <= 0.5,
+            f"largest gap {worst:.2f} km at {where}; {len(g)} plants")
+
+
+def check_front(R, get, stats, hist, year):
+    """Front page and country pages (/api/front) agree with the stat cards and history charts."""
+    f = get("/api/front")
+    F = f["fields"]
+    w = dict(zip(F, f["fleet"]["_world"][str(year)]))
+    R.check("front page world: running/under construction/suspended/closed = stat cards",
+            (w["run"], w["build"], w["susp"], w["closed"]) == (stats["operational"]["count"], stats["under_construction"],
+                                                               stats["suspended"], stats["permanently_shutdown"]),
+            f"front {(w['run'], w['build'], w['susp'], w['closed'])}, cards {(stats['operational']['count'], stats['under_construction'], stats['suspended'], stats['permanently_shutdown'])}")
+    R.check("front page world: GW running = stat card", abs(w["run_gw"] - stats["operational"]["capacity_gw"]) <= 0.06,
+            f"front {w['run_gw']}, card {stats['operational']['capacity_gw']}")
+    R.check("front page world: average age (capacity-weighted) ~ stat card", abs((w["age"] or 0) - stats["average_fleet_age_years"]) <= 0.6,
+            f"front {w['age']}, card {stats['average_fleet_age_years']}")
+    off = [y for y, h in hist.items() if str(y) in f["fleet"]["_world"]
+           and f["fleet"]["_world"][str(y)][F.index("run")] != h["operational"]]
+    R.check("front page world: running count = history chart in EVERY year", not off, f"{len(off)} years differ: {off[:5]}")
+    countries = {k: dict(zip(F, v[str(year)])) for k, v in f["fleet"].items() if k != "_world" and str(year) in v}
+    tot = sum(v["run"] for v in countries.values()), sum(v["build"] for v in countries.values())
+    R.check("front page: country fleets add up to the world", tot == (w["run"], w["build"]), f"countries {tot}, world {(w['run'], w['build'])}")
+    g = stats.get("generation") or {}
+    twh = f["perf"]["_world"]["twh"].get(str(g.get("year")))
+    R.check("front page world: generation = stat card", twh == g.get("twh"), f"front {twh}, card {g.get('twh')}")
+
+
 def check_entity_pages(R, c, get, q, year):
     """C5 + finding 14/16: per-country and per-technology cards agree with their capacity charts,
     and the fleet rows (Operational / UC / Suspended / Shutdown) add up to Total on every entity page."""
@@ -416,7 +484,7 @@ def check_entity_pages(R, c, get, q, year):
     # Supplier capacity is operating-only (finding 8): the supplier GW cards sum to the operating total
     sup_gw = sum((get(f"/api/suppliers/{enc(n)}/detail").get("supplier") or {}).get("capacity_gw") or 0
                  for (n,) in q("SELECT name FROM suppliers"))
-    op_gw_with_supplier = q("SELECT COALESCE(SUM(gross_capacity_mw), 0) / 1000.0 FROM reactors "
+    op_gw_with_supplier = q("SELECT COALESCE(SUM(net_capacity_mw), 0) / 1000.0 FROM reactors "
                             "WHERE status = 'Operational' AND supplier_id IS NOT NULL")[0][0]
     n_sup = q("SELECT COUNT(*) FROM suppliers")[0][0]
     R.check("supplier pages: capacity = operating units only", abs(sup_gw - op_gw_with_supplier) <= 0.05 * n_sup + 0.001,
@@ -488,13 +556,12 @@ def check_reactor_payloads(R, c, q):
             no_specs.append(rid)
     R.check("C8 every reactor detail payload has the fields the page renders", not bad,
             f"{len(ids)} reactors; problems: {short(bad)}")
-    # The details card and the specs card share specRow(): it must be defined at script top level,
-    # not inside the design-specs block (finding 1: 28 pages showed "Reactor not found").
-    html = (TEMPLATES / "reactor_detail.html").read_text(encoding="utf-8")
-    fa = re.search(r"^( *)function formatAge\(", html, re.M)
-    sr = re.search(r"^( *)function specRow\(", html, re.M)
-    R.check("C8 reactor page: specRow() is defined at script top level", bool(fa and sr and fa.group(1) == sr.group(1)),
-            f"{len(no_specs)} reactors have details but no design_series_specs row (they need the shared helper)")
+    # Reactor details (supply chain, cooling) must render even when the design has no specs row
+    # (finding 1: 28 pages once showed "Reactor not found"). The page script reads the two separately.
+    js = (ROOT / "static" / "front.js").read_text(encoding="utf-8")
+    ok = "RD=A.reactor_details||{}" in js and "DS=A.design_specs||{}" in js
+    R.check("C8 reactor page: details render without design specs", ok,
+            f"{len(no_specs)} reactors have details but no design_series_specs row")
     sample = [66, 741, 1] + no_specs[:5]
     for status in ("Operational", "Under Construction", "Suspended", "Shutdown"):
         row = q("SELECT MIN(id) FROM reactors WHERE status = ?", (status,))
@@ -525,9 +592,9 @@ def check_static_claims(R, c, get, q, stats):
     R.check("C9 /lineages Total Reactors (incl. Unclassified) = database total", reactors_total == stats["total_reactors"],
             f"lineages {reactors_total}, DB {stats['total_reactors']}; unclassified {unc['reactor_count']} "
             f"({', '.join(unc['series'])})")
-    home = c.get("/").data.decode("utf-8")
+    home = c.get("/dashboard").data.decode("utf-8")
     m = re.search(r"Explore (\d+) design families and (\d+) reactor series", home)
-    R.check("C9 homepage lineage callout = /lineages counts", bool(m) and (int(m.group(1)), int(m.group(2))) == (families, series),
+    R.check("C9 /dashboard lineage callout = /lineages counts", bool(m) and (int(m.group(1)), int(m.group(2))) == (families, series),
             f"homepage {m.groups() if m else 'text not found'}, /lineages ({families}, {series})")
     page = c.get("/lineages").data.decode("utf-8")
     m = re.search(r"(\d+) design families spanning (\d+) years", page)
@@ -583,7 +650,7 @@ def check_chart_fields(R, get, q):
         gw = [x["capacity_gw"] or 0 for x in cb]
         if gw != sorted(gw, reverse=True):
             unsorted.append(("technology", code))
-        op_gw = q("SELECT COALESCE(SUM(r.gross_capacity_mw), 0) / 1000.0 FROM reactors r JOIN technologies t "
+        op_gw = q("SELECT COALESCE(SUM(r.net_capacity_mw), 0) / 1000.0 FROM reactors r JOIN technologies t "
                   "ON r.technology_id = t.id WHERE t.code = ? AND r.status = 'Operational'", (code,))[0][0]
         if abs(sum(gw) - op_gw) > 0.05 * len(gw) + 0.001:
             unsorted.append(("technology GW not operating-only", code, round(sum(gw), 1), round(op_gw, 1)))
@@ -599,7 +666,7 @@ def check_chart_fields(R, get, q):
 def check_launch_plumbing(R, c, site):
     """Launch plumbing (2026-10-16): free API, page meta on every page type, robots, sitemap, error page."""
     import re
-    paths = ["/", "/sources", "/lineages", "/containment", "/contributions"]
+    paths = ["/", "/explore", "/sources", "/lineages", "/containment", "/contributions"]
     sm = c.get("/sitemap.xml")
     locs = re.findall(r"<loc>([^<]+)</loc>", sm.get_data(as_text=True))
     R.check("sitemap.xml lists every reactor page", sm.status_code == 200 and
@@ -688,7 +755,7 @@ def check_browser(R, db_path, q, reactor_ids, port):
         R.check("rendered pages (headless Chrome)", True, f"skipped: {CHROME} not found", warn_only=True)
         return
     first = lambda sql: (q(sql) or [[None]])[0][0]
-    pages = ["/", "/sources", "/lineages", "/containment",
+    pages = ["/", "/explore", "/dashboard", "/sources", "/lineages", "/containment",
              f"/country/{enc('France')}", f"/country/{enc('Japan')}",
              f"/plant/{enc(first('SELECT plant_name FROM reactors ORDER BY id'))}",
              f"/technology/{enc('PWR')}", f"/status/{enc('Operational')}", f"/status/{enc('Shutdown')}",
@@ -740,6 +807,8 @@ def check_browser(R, db_path, q, reactor_ids, port):
 
         with ThreadPoolExecutor(max_workers=6) as pool:
             results = list(pool.map(render, pages))
+        # Chrome sometimes hangs under parallel load (seen on macOS): retry those pages once, one at a time.
+        results = [render(p) if s == 200 and not d else (p, s, d) for p, s, d in results]
     finally:
         server.terminate()  # by PID: the server this function started
         try:
@@ -763,7 +832,7 @@ def check_browser(R, db_path, q, reactor_ids, port):
             problems.append("content still hidden")
         if "Failed to load data" in dom:
             problems.append("'Failed to load data' shown")
-        if path == "/" and dom and re.search(r'id="stat-operational">--<', dom):
+        if path == "/dashboard" and dom and re.search(r'id="stat-operational">--<', dom):
             problems.append("homepage stat cards not filled")
         # Page titles filled by JS (status-name, reactor-name, ...): blank = wrong field read (finding 9)
         for tid, text in re.findall(r'<[a-z0-9]+[^>]*\bid="([a-z]+-name)"[^>]*>(.*?)</', dom, re.S):

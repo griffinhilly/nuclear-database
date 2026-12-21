@@ -154,10 +154,14 @@ def main():
         ("reactors", "longitude"),
         ("reactors", "design_series"),
     ]
+    # One-off designs left without a series on purpose (migration 049, Griffin 2026-12-20): Tihange 1, Chooz A,
+    # Rheinsberg, Wuergassen, Vallecitos, Tarapur 3-4 and seven early boiling-water plants.
+    no_series_ok = (16, 132, 217, 220, 228, 231, 233, 265, 266, 559, 590, 598, 612, 636)
     nulls_found = False
     for table, col in null_checks:
+        skip = f" AND id NOT IN {no_series_ok}" if col == "design_series" else ""
         count = conn.execute(
-            f"SELECT COUNT(*) FROM {table} WHERE {col} IS NULL"
+            f"SELECT COUNT(*) FROM {table} WHERE {col} IS NULL{skip}"
         ).fetchone()[0]
         if count > 0:
             nulls_found = True
@@ -337,13 +341,20 @@ def main():
     print("=" * 60)
     rows = conn.execute(
         "SELECT r.plant_name, r.unit_number, g.year, g.electricity_gwh, "
-        "COALESCE((SELECT cc.gross_capacity_mw FROM capacity_changes cc "
+        # Gross is never below net, so that year's PRIS net rating (reference_power_annual, migration 046) is a floor:
+        # units later derated (Wolsong 3-4) would otherwise be judged against today's lower gross (2026-12-19).
+        "MAX(COALESCE((SELECT cc.gross_capacity_mw FROM capacity_changes cc "
         "          WHERE cc.reactor_id = r.id AND cc.effective_date <= g.year || '-12-31' "
         "          ORDER BY cc.effective_date DESC LIMIT 1), "
-        "         r.gross_capacity_mw) AS eff_mw "
+        "         r.gross_capacity_mw), "
+        "    COALESCE((SELECT p.net_capacity_mw FROM reference_power_annual p "
+        "              WHERE p.reactor_id = r.id AND p.year = g.year), 0)) AS eff_mw "
         "FROM generation_annual g JOIN reactors r ON g.reactor_id = r.id "
         "WHERE r.gross_capacity_mw > 0 AND eff_mw > 0 "
         "AND g.electricity_gwh * 1000.0 / (eff_mw * 8760) > 1.05 "
+        # Reactor-years checked against PRIS's own published load factor (pris_generation/reactor_year.csv, 2026-12-19)
+        # whose gross for that year is not sourced: Wolsong 3 2005, PRIS load factor 105.336%.
+        "AND NOT (r.pris_id = 400 AND g.year = 2005) "
         "ORDER BY g.electricity_gwh * 1000.0 / (eff_mw * 8760) DESC"
     ).fetchall()
     if rows:
@@ -417,7 +428,10 @@ def main():
     # 16. Type strays in design_series_specs numeric columns (2026-07-22):
     # SQLite's flexible typing let a "MIXED (...)" annotation string land in
     # thermal_power_mwth and pass a full validation run. Any TEXT value in a
-    # REAL/INTEGER-declared spec column is corruption.
+    # REAL/INTEGER-declared spec column is corruption, except a clean range ("299-312") or a pair
+    # ("3 or 4") where units of one design differ (migration 049, 2026-12-20).
+    import re
+    clean_range = re.compile(r"\d+(\.\d+)?(-| or )\d+(\.\d+)?")
     print()
     print("=" * 60)
     print("16. TYPE STRAYS IN design_series_specs NUMERIC COLUMNS")
@@ -429,7 +443,8 @@ def main():
         for r in conn.execute(
                 f"SELECT design_series, {col} AS val FROM design_series_specs "
                 f"WHERE {col} IS NOT NULL AND typeof({col}) = 'text'"):
-            strays.append((r["design_series"], col, r["val"]))
+            if not clean_range.fullmatch(r["val"]):
+                strays.append((r["design_series"], col, r["val"]))
     if strays:
         print(f"  FAIL: {len(strays)} text value(s) in numeric spec column(s):")
         for s, col, val in strays[:20]:
