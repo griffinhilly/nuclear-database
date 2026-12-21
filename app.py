@@ -40,6 +40,16 @@ VALID_API_KEYS = {k: v for k, v in (
 # site moves to its REG address; until then the request's own host is used.
 SITE_URL = os.environ.get('SITE_URL', '').rstrip('/')
 
+# Written texts about designs, design families, reactor types, owners, suppliers, statuses, containment,
+# countries and plants. Off since the Dec 2026 launch: they were never fact-checked. The texts stay in
+# the database; pages and the API leave them out until they are checked.
+SHOW_WRITTEN_TEXTS = os.environ.get('SHOW_WRITTEN_TEXTS', '0') == '1'
+
+
+def written_text_sql(column):
+    """The column when written texts are shown, else NULL."""
+    return column if SHOW_WRITTEN_TEXTS else 'NULL'
+
 # =============================================================================
 # DATABASE HELPER
 # =============================================================================
@@ -130,7 +140,9 @@ CAPACITY_FACTOR_WEIGHTED_SQL = (f"(SUM(CASE WHEN {IN_OPERATION_ROW_SQL} THEN g.e
                                 f"SUM(CASE WHEN {IN_OPERATION_ROW_SQL} THEN {POTENTIAL_GWH_SQL} END))")
 
 def get_entity_description(entity_type, entity_name):
-    """Look up description from entity_descriptions table."""
+    """Look up description from entity_descriptions table (None while written texts are hidden)."""
+    if not SHOW_WRITTEN_TEXTS:
+        return None
     result = query_db(
         "SELECT description FROM entity_descriptions WHERE entity_type = ? AND LOWER(entity_name) = LOWER(?)",
         (entity_type, entity_name)
@@ -267,7 +279,7 @@ def page_meta():
             'planned_detail_page': ('project_name', "{}: planned nuclear plant", "{}: a planned nuclear power project. Units, vendor, capacity and timeline."),
         }
         if ep == 'lineage_detail_page':
-            r = query_db("SELECT name, description FROM design_lineages WHERE slug = ?", (va.get('slug'),))
+            r = query_db(f"SELECT name, {written_text_sql('description')} AS description FROM design_lineages WHERE slug = ?", (va.get('slug'),))
             if r:
                 d = (r[0]['description'] or '').split('. ')[0].strip()
                 return (f"{r[0]['name']} design lineage",
@@ -1960,7 +1972,7 @@ def model_detail(model_name):
     if is_design_series:
         result['design_series'] = model_name
         # Use design_series_info description as fallback
-        dsi_desc = query_db("SELECT description FROM design_series_info WHERE LOWER(design_series) = LOWER(?)", (model_name,))
+        dsi_desc = query_db(f"SELECT {written_text_sql('description')} AS description FROM design_series_info WHERE LOWER(design_series) = LOWER(?)", (model_name,))
         result['description'] = dsi_desc[0]['description'] if dsi_desc and dsi_desc[0]['description'] else None
         # List model variants under this series
         variants = query_db("""
@@ -2008,7 +2020,7 @@ def technology_detail(tech_code):
         SELECT
             t.code,
             t.name as full_name,
-            t.description,
+            {written_text_sql('t.description')} AS description,
             COUNT(r.id) as total,
             SUM(CASE WHEN r.status = 'Operational' THEN 1 ELSE 0 END) as operational,
             SUM(CASE WHEN r.status = 'Under Construction' THEN 1 ELSE 0 END) as under_construction,
@@ -2951,8 +2963,8 @@ def lineage_detail_page(slug):
 @require_api_key('free')
 def lineages_list():
     """All design lineages with reactor counts and status breakdown."""
-    lineages = query_db("""
-        SELECT dl.id, dl.name, dl.slug, dl.description, dl.origin_country,
+    lineages = query_db(f"""
+        SELECT dl.id, dl.name, dl.slug, {written_text_sql('dl.description')} AS description, dl.origin_country,
                dl.original_designer, dl.technology_type,
                COUNT(r.id) as reactor_count,
                SUM(CASE WHEN r.status = 'Operational' THEN 1 ELSE 0 END) as operational,
@@ -3023,13 +3035,15 @@ def lineage_detail(slug):
     lineage = query_db("SELECT * FROM design_lineages WHERE slug = ?", (slug,))
     if not lineage:
         return jsonify({'error': 'Lineage not found'}), 404
-    lineage = lineage[0]
+    lineage = dict(lineage[0])
+    if not SHOW_WRITTEN_TEXTS:
+        lineage['description'] = None
 
     # Series in this lineage with reactor counts
-    series = query_db("""
+    series = query_db(f"""
         SELECT dsi.design_series, dsi.generation_order, dsi.generation_label,
                dsi.typical_capacity_mwe, dsi.first_commercial_year, dsi.predecessor,
-               dsi.description,
+               {written_text_sql('dsi.description')} AS description,
                COUNT(r.id) as reactor_count,
                SUM(CASE WHEN r.status = 'Operational' THEN 1 ELSE 0 END) as operational,
                SUM(CASE WHEN r.status = 'Under Construction' THEN 1 ELSE 0 END) as under_construction,
