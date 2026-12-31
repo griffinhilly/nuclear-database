@@ -666,7 +666,7 @@ def check_chart_fields(R, get, q):
 def check_launch_plumbing(R, c, site):
     """Launch plumbing (2026-10-16): free API, page meta on every page type, robots, sitemap, error page."""
     import re
-    paths = ["/", "/explore", "/sources", "/lineages", "/containment", "/contributions"]
+    paths = ["/", "/explore", "/never-operated", "/sources", "/lineages", "/containment", "/contributions"]
     sm = c.get("/sitemap.xml")
     locs = re.findall(r"<loc>([^<]+)</loc>", sm.get_data(as_text=True))
     R.check("sitemap.xml lists every reactor page", sm.status_code == 200 and
@@ -755,7 +755,7 @@ def check_browser(R, db_path, q, reactor_ids, port):
         R.check("rendered pages (headless Chrome)", True, f"skipped: {CHROME} not found", warn_only=True)
         return
     first = lambda sql: (q(sql) or [[None]])[0][0]
-    pages = ["/", "/explore", "/dashboard", "/sources", "/lineages", "/containment",
+    pages = ["/", "/explore", "/never-operated", "/dashboard", "/sources", "/lineages", "/containment",
              f"/country/{enc('France')}", f"/country/{enc('Japan')}",
              f"/plant/{enc(first('SELECT plant_name FROM reactors ORDER BY id'))}",
              f"/technology/{enc('PWR')}", f"/status/{enc('Operational')}", f"/status/{enc('Shutdown')}",

@@ -98,3 +98,10 @@ aggregated global reactor record. Each rule below is part of that method and can
 - **R22 No bulk download yet.** IAEA terms allow reuse with credit (database terms say "educational and informational
   use"); WNA reserves all rights and has no database terms, and some capacity values come from WNA (R8). Download waits
   until the IAEA (PRIS programme) and WNA confirm, and until IAEA OPEX and NEI terms are checked for Dirk's fields.
+
+## Reactors that never operated (2026-12-30; proposed, takes effect with migration 051)
+
+- **R25 Who is listed.** `never_operated` holds units the IAEA lists as cancelled or suspended construction, or whose own
+  building work a document shows. Where only site work is documented, the text says so. They stay out of every fleet total.
+- **R26 Dates.** Construction start = the IAEA date, as for reactors (723 of 738 match it to the month); documented first
+  concrete goes in `start_note`. Ended = the owner's or government's final decision; blank when suspended.

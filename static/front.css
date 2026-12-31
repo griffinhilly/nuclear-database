@@ -305,3 +305,4 @@ nav button.theme .sun,[data-theme=dark] nav button.theme .moon{display:none}
 
 /* Detail pages are not the map: the narrow-screen main{height:62svh;overflow:hidden} rule cut them off (2026-12-19). */
 main.cp{height:auto;overflow:visible;border-bottom:0}
+.never{margin:14px 0 0;font-size:13px}.never a{color:var(--ochre);text-decoration:none}.never a:hover{text-decoration:underline}
