@@ -1,6 +1,6 @@
 
 {
-const BASE='';let NOW=new Date().getFullYear(),EST_TWH=null;
+const BASE='';let NOW=new Date().getFullYear(),EST_TWH=null,NEVER=0;
 const $=id=>document.getElementById(id);
 const css=getComputedStyle(document.documentElement),cv_=k=>css.getPropertyValue(k).trim();
 const TH={};function readTH(){Object.assign(TH,{sea:cv_('--sea'),land:cv_('--mland'),landN:cv_('--mlandn')||cv_('--mland'),border:cv_('--mborder'),sel:cv_('--msel'),selb:cv_('--mselb'),label:cv_('--mlabel')})}
@@ -32,7 +32,7 @@ function plantState(p,y){const o={run:0,build:0,susp:0,closed:0,rmw:0,bmw:0,smw:
  for(const r of p.units){const s=st(r,y);if(!s)continue;o[s]++;o[s[0]+'mw']+=(r.mw||300);o.units.push([r,s])}return o}
 
 Promise.all([fetch('/api/front').then(r=>r.json()),fetch(FRONT.topo).then(r=>r.json())]).then(([D,topo])=>{
- NOW=D.year;EST_TWH=D.cum.est;PERF=D.perf;FL=D.fleet;FF=D.fields;EV=D.events;CUM=D.cum;
+ NOW=D.year;NEVER=D.never_operated||0;EST_TWH=D.cum.est;PERF=D.perf;FL=D.fleet;FF=D.fields;EV=D.events;CUM=D.cum;
  R=D.r.map(a=>{const o={};D.cols.forEach((k,i)=>o[k]=a[i]);o.name=(o.plant+' '+o.unit).trim();o.tS=dec(o.start);o.tShut=dec(o.shut);o.tSusp=dec(o.susp);o.tC=dec(o.cs);o.gy=o.grid?+o.grid.slice(0,4):null;o.d=designOf(o.tech);return o});
  const g=d3.group(R.filter(r=>r.lat!=null),r=>r.plant+'|'+r.country);
  PL=[...g].map(([k,units])=>({key:k,name:units[0].plant,country:units[0].country,units,lat:d3.mean(units,u=>u.lat),lon:d3.mean(units,u=>u.lon),mw:d3.sum(units,u=>u.mw||0)}));
@@ -174,7 +174,9 @@ function factsHTML(c,y){const o=countrySeries(c),v=o.years[y-1954];
  if(mb)it.push(['bt','Median construction time, last 10 years',`${mb[1]} reactor${mb[1]>1?'s':''} connected ${mb[2]}–${mb[3]}${allMed!=null?` · all-time median ${allMed.toFixed(1)} yrs`:''}`,mb[0].toFixed(1),'yrs']);
  else if(allMed!=null)it.push(['bt','Median construction time, all reactors',`${allB.length} reactor${allB.length===1?'':'s'} connected; none in ${Math.min(y,CUM.to)-9}–${Math.min(y,CUM.to)}`,allMed.toFixed(1),'yrs']);
  h+=`<ul class="flist">${it.map(a=>`<li><button data-m="${a[0]}"><span class="l">${a[1]}<small>${a[2]}</small></span><span class="v">${a[3]}<small>${a[4]}</small></span><span class="ch">›</span></button></li>`).join('')}`;
-  return h+'</ul>'}
+  h+='</ul>';
+ if(c==='_world'&&y===NOW&&NEVER)h+=`<p class="never"><a href="/never-operated">${NEVER} more were started but never operated ›</a></p>`;
+ return h}
 
 /* simple time chart: one series, selected-year marker, hover readout */
 function tchart(id,ser,{unit='',dec1=false,y0=0,H=150}={}){const W=352,pad={l:30,r:6,t:8,b:20};ser=ser.filter(d=>d[1]!=null);if(!ser.length)return '';

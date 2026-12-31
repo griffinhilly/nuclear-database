@@ -6,6 +6,7 @@ Main entry point for deployment.
 
 import os
 import sys
+import re
 import sqlite3
 from flask import Flask, jsonify, request, render_template, redirect, abort
 from datetime import datetime
@@ -293,6 +294,7 @@ def page_meta():
     fixed = {
         'home': (SITE_NAME, DEFAULT_DESCRIPTION),
         'explore': ('Explore the data', "Every reactor in the Global Nuclear Database in one table, with the charts behind the front page."),
+        'never_operated': ('Reactors that never operated', "Power reactors listed as started, or with documented building work, that never ran: dates, capacity, progress and sources."),
         'sources': ('Data sources and methods', "Where every figure in the Global Nuclear Database comes from, and how it is calculated."),
         'lineages_page': ('Reactor design lineages', "How the world's reactor designs descend from a few vendor families, with every series and reactor."),
         'containment_page': ('Containment types', "Reactor containment designs across the world fleet, with the reactors that use each."),
@@ -329,7 +331,7 @@ def sitemap_xml():
     from urllib.parse import quote
     from xml.sax.saxutils import escape
     base = site_url()
-    paths = ['/', '/explore', '/sources', '/lineages', '/containment', '/contributions']
+    paths = ['/', '/explore', *(['/never-operated'] if never_operated_rows() else []), '/sources', '/lineages', '/containment', '/contributions']
     groups = [
         ('/reactor/', "SELECT id AS v FROM reactors ORDER BY id"),
         ('/plant/', "SELECT DISTINCT plant_name AS v FROM reactors WHERE plant_name IS NOT NULL ORDER BY 1"),
@@ -455,6 +457,13 @@ def explain_missing(kind, value):
         return [{'url': '/planned/' + quote(r['project_name'], safe=''), 'label': r['project_name'],
                  'note': f"{r['units']} unit{'s' if r['units'] != 1 else ''} "
                          + ('listed, construction cancelled' if r['cancelled'] else 'planned')} for r in rows]
+    if kind == 'planned':
+        name = re.sub(r' \(.*\)$', '', value)
+        rows = [r for r in never_operated_rows() if r['plant_name'].lower() == name.lower()]
+        if rows:
+            return page(rows[0]['plant_name'], 'These reactors were started but never operated, '
+                        'so they are not listed as planned.',
+                        [{'url': '/never-operated', 'label': 'Reactors that never operated', 'note': 'dates, progress and sources'}])
     if kind == 'country':
         rows = query_db("""SELECT p.project_name, COUNT(*) AS units, MIN(c.name) AS country,
                                   MAX(CAST(p.expected_online AS TEXT) = 'Cancelled') AS cancelled
@@ -516,6 +525,38 @@ def home():
 def explore():
     """Table builder: choose countries, filters and variables (data from /api/explore)."""
     return render_template('explore.html', updated=last_updated_day())
+
+def never_operated_rows():
+    """Power reactors whose construction started but which never ran. Kept apart from `reactors`, so no fleet
+    count, chart or average includes them. Empty until migration 051 creates the table."""
+    if not query_db("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'never_operated'"):
+        return []
+    return query_db("""
+        SELECT n.id, n.plant_name, n.unit_number, n.country, n.site_location, n.state_province,
+               n.latitude, n.longitude, n.outcome, n.reactor_type, n.model, n.supplier, n.owner,
+               n.net_capacity_mw, n.gross_capacity_mw, n.thermal_capacity_mw, n.construction_start,
+               n.start_note, n.construction_stopped, n.ended, n.percent_complete, n.percent_basis, n.fate, n.sources
+        FROM never_operated n
+        ORDER BY n.country, n.plant_name, n.unit_number""")
+
+
+@app.route('/never-operated')
+def never_operated():
+    """Table of reactors that were started and never ran."""
+    rows = never_operated_rows()
+    for r in rows:
+        r['links'] = re.findall(r'https?://[^\s;]+', r['sources'] or '')
+    return render_template('never_operated.html', rows=rows, updated=last_updated_day(),
+                           gw=sum(r['net_capacity_mw'] or 0 for r in rows) / 1000,
+                           countries=len({r['country'] for r in rows}))
+
+
+@app.route('/api/never-operated')
+def never_operated_api():
+    """Reactors that were started and never ran, with sources."""
+    rows = never_operated_rows()
+    return jsonify({'count': len(rows), 'reactors': rows})
+
 
 @app.route('/dashboard')
 def dashboard():
@@ -686,7 +727,7 @@ def front_payload():
         'events': front_events(this_year),
         'cum': {'from': 1965, 'to': max(cum_years), 'twh': round(sum(world[y] for y in cum_years), 2),
                 'est': GENERATION_ESTIMATE_TWH.get(max(cum_years) + 1)},
-        'year': this_year, 'updated': last_updated_day(),
+        'year': this_year, 'updated': last_updated_day(), 'never_operated': len(never_operated_rows()),
     }
     _front_cache['front'] = payload
     return payload

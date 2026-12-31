@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ meta_title }}</title>
+{% include '_meta.html' %}
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#474853;--muted:#6C6D75;--rule:#DADADD;--rule2:#ECECEE;--bg:#F4F4F4;--y:#FFBF00;--ochre:#996A00;--navy:#1E2C5B;--po:#C5D7E7;--ve:#DF6336;
+ --ft:"Forma DJR Text","Public Sans",-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;--fm:"Forma DJR Micro","Public Sans",-apple-system,system-ui,Arial,sans-serif;--fd:"Forma DJR Display","Public Sans",-apple-system,system-ui,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--ft);letter-spacing:.02em;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.cap{font-family:var(--fm);font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+header{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 16px;background:#fff;border-bottom:1px solid var(--rule)}
+header img{height:30px;display:block}
+nav{display:flex;gap:22px;align-items:center}
+nav a,nav button.t{font-family:var(--fm);font-size:12px;text-transform:uppercase;letter-spacing:.16em;text-decoration:none;color:var(--ink)}
+nav a.go{background:var(--y);padding:11px 16px}
+nav button.t{background:none;border:0;padding:0;cursor:pointer}footer a{color:var(--po);text-decoration:none}
+main{max-width:1400px;margin:0 auto;padding:26px 24px 60px}
+.crumb a{color:var(--ochre);text-decoration:none}
+h1{font-family:var(--fd);font-weight:400;font-size:34px;text-transform:uppercase;letter-spacing:.12em;margin:10px 0 20px}
+.panel{background:#fff;border:1px solid var(--rule);padding:16px 18px;display:grid;gap:14px}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start}
+.row>.cap{padding-top:7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:#fff;padding:4px 10px;border-radius:999px;cursor:pointer;font-size:13px}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.on{background:#FFF4D6;border-color:#E8C15A}
+.chip .x{border:0;background:none;padding:0 0 0 2px;cursor:pointer;color:inherit;opacity:.7}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block;box-sizing:border-box}
+.add{border:1px dashed #B9BAC0;background:none;padding:4px 10px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--muted)}
+.add:hover{border-color:var(--ochre);color:var(--ochre)}
+.add.prim{border:1px solid var(--y);background:var(--y);color:var(--ink);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--rule)}.seg button{border:0;background:#fff;padding:5px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.cselect{position:relative}.cselect input{border:1px dashed #B9BAC0;border-radius:999px;padding:4px 12px;width:160px;font-size:13px;background:#fff}
+.sum{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 8px}
+.sum b{font-family:var(--fd);font-weight:400;font-size:22px}
+.wrap{overflow:auto;background:#fff;border:1px solid var(--rule);max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--rule);text-align:left;padding:0;vertical-align:bottom}
+th button{all:unset;cursor:pointer;display:block;padding:10px;font-family:var(--fm);font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+th.n button{text-align:right}
+th small{display:block;font-family:var(--ft);text-transform:none;letter-spacing:0;font-size:10px;color:#9A9BA2;margin-top:2px}
+td{padding:7px 10px;border-bottom:1px solid var(--rule2);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+td.n{text-align:right}
+td.e{color:#B9BAC0}
+td a{color:var(--navy);font-weight:700;text-decoration:none}td a.u{font-weight:400;color:var(--navy);border:1px solid var(--rule);padding:0 6px;margin-left:4px}td a:hover{color:var(--ochre)}
+tr:hover td{background:#FAFAFB}
+.sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;box-sizing:border-box}
+/* add-variables drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:#fff;border-left:1px solid var(--rule);box-shadow:-8px 0 24px rgba(30,44,91,.08);transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;z-index:10}
+.drawer.open{transform:none}
+.dh{padding:18px 20px 10px;border-bottom:1px solid var(--rule)}
+.dh h2{margin:0 0 10px;font-family:var(--fd);font-weight:400;font-size:20px;text-transform:uppercase;letter-spacing:.1em;display:flex;justify-content:space-between}
+.dh h2 button{border:0;background:none;font-size:22px;cursor:pointer;line-height:1}
+.dh input{width:100%;padding:8px 10px;border:1px solid var(--rule)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.tabs button{border:1px solid var(--rule);background:#fff;padding:4px 10px;cursor:pointer;font-size:12px}
+.tabs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.vars{overflow:auto;padding:6px 20px 20px;flex:1}
+.vg{margin-top:14px}.vg>.cap{display:block;margin-bottom:4px;color:var(--ink)}
+.v{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule2);cursor:pointer}
+.v input{margin:0}
+.v .l small{display:inline-block;margin-left:6px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--ochre);border:1px solid #E8C15A;padding:0 5px}
+.v .c{font-size:12px;color:var(--muted);text-align:right;min-width:150px}
+.bar{display:inline-block;width:46px;height:5px;background:var(--rule2);vertical-align:middle;margin-left:8px;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--navy)}
+.df{padding:12px 20px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center}
+.df button{border:0;background:var(--navy);color:#fff;padding:9px 16px;cursor:pointer}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+footer{display:flex;justify-content:space-between;padding:12px 16px;background:var(--navy);color:var(--po)}
+@media (max-width:700px){.row{grid-template-columns:1fr}.row>.cap{padding:0}}
+nav button.theme{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+nav button.theme:hover{border-color:var(--y);color:var(--ochre)}nav button.theme svg{width:17px;height:17px}
+nav button.theme .sun,[data-theme=dark] nav button.theme .moon{display:none}[data-theme=dark] nav button.theme .sun{display:block}
+/* dark mode: same colours as front.css */
+[data-theme=dark]{color-scheme:dark;--ink:#F4F4F4;--muted:#BFC5DA;--rule:#36457C;--rule2:#2C3A6B;--bg:#1E2C5B;--ochre:#FFBF00;--navy:#F4F4F4}
+[data-theme=dark] header{background:#131C3D;border-color:#2C3A6B}[data-theme=dark] header img{filter:brightness(0) invert(1)}
+[data-theme=dark] nav a.go{color:#474853}
+[data-theme=dark] .panel,[data-theme=dark] .wrap,[data-theme=dark] th,[data-theme=dark] .drawer,[data-theme=dark] .chip,[data-theme=dark] .seg button,[data-theme=dark] .tabs button,[data-theme=dark] .cselect input,[data-theme=dark] .dh input{background:#26356B;color:#F4F4F4}
+[data-theme=dark] .chip[aria-pressed=true],[data-theme=dark] .seg button[aria-pressed=true],[data-theme=dark] .tabs button[aria-pressed=true]{background:#F4F4F4;border-color:#F4F4F4;color:#1E2C5B}
+[data-theme=dark] .chip.on{background:#4A4320;border-color:#E8C15A}
+[data-theme=dark] tr:hover td{background:#2C3A6B}
+[data-theme=dark] td.e,[data-theme=dark] th small{color:#7F8AB0}
+[data-theme=dark] .df button{background:#FFBF00;color:#474853}
+[data-theme=dark] footer{background:#131C3D}
+[data-theme=dark] .reg-correct-dialog{color-scheme:light;background:#fff}
+[hidden]{display:none!important}
+</style>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+<style>
+.wrap td{vertical-align:top}.wrap td.f{white-space:normal;min-width:260px;max-width:380px}.wrap td.w{white-space:normal;min-width:110px;max-width:150px}.wrap td,.wrap th{padding-left:7px;padding-right:7px}
+.wrap td small{display:block;font-size:11px;color:var(--muted);white-space:normal;min-width:110px}.wrap td.src{white-space:normal;min-width:90px}.src a{margin-right:6px;font-weight:400}.lede{max-width:760px;margin:-8px 0 0}
+</style>
+</head>
+<body>
+<header><a href="/" aria-label="Global Nuclear Database home"><img src="{{ url_for('static', filename='reg-v2-logo-main.svg') }}" alt="Radiant Energy Group"></a>
+<nav><button type="button" class="theme" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><a href="/sources">Sources</a><button type="button" class="t" id="reg-correct-open">Submit a correction</button><a class="go" href="/explore">Explore the data →</a></nav></header>
+<main>
+ <div class="crumb cap"><a href="/">World</a> / <span style="color:var(--ink)">Never operated</span></div>
+ <h1>Never operated</h1>
+ <p class="lede">Power reactors that the IAEA records as started, or where documents show building work, but which never ran. The site's totals for running, under construction, suspended and closed reactors leave them out.</p>
+ <div class="sum"><span><b>{{ rows|length }}</b> <span class="cap">reactors in {{ countries }} countries</span></span><span class="cap">{{ '%.0f'|format(gw) }} GW net planned capacity</span></div>
+ <div class="wrap"><table id="t"><thead><tr>
+ {% for h, n in [('Reactor',0),('Country',0),('Outcome',0),('Type',0),('Net MW',1),('Start',1),('Stopped',1),('Ended',1),('Built %',1),('What happened',0),('Sources',0)] %}<th{% if n %} class="n"{% endif %}><button type="button">{{ h }}</button></th>{% endfor %}
+ </tr></thead><tbody>
+ {% macro v(x, cls='') %}{% if x is none or x == '' %}<td class="e {{ cls }}">–</td>{% else %}<td class="{{ cls }}">{{ x }}</td>{% endif %}{% endmacro %}
+ {% for r in rows %}<tr><td><b>{{ r.plant_name }}{% if r.unit_number %} {{ r.unit_number }}{% endif %}</b></td>{{ v(r.country) }}{{ v(r.outcome) }}<td class="w">{{ r.reactor_type or '–' }}{% if r.model %}<small>{{ r.model }}</small>{% endif %}</td>{{ v('{:,.0f}'.format(r.net_capacity_mw) if r.net_capacity_mw else none, 'n') }}<td class="n{% if not r.construction_start %} e{% endif %}">{{ r.construction_start or '–' }}{% if r.start_note %}<small>{{ r.start_note }}</small>{% endif %}</td>{{ v(r.construction_stopped, 'n') }}{{ v(r.ended, 'n') }}{% if r.percent_complete is none %}<td class="e n">–</td>{% else %}<td class="n">{{ r.percent_complete }}{% if r.percent_basis %}<small>{{ r.percent_basis }}</small>{% endif %}</td>{% endif %}{{ v(r.fate, 'f') }}<td class="src">{% for u in r.links %}<a href="{{ u }}" rel="noopener">{{ loop.index }}</a>{% endfor %}</td></tr>
+ {% endfor %}</tbody></table></div>
+ <p class="note">Cernavodă 3 and 4 are also listed as planned, because a project to finish them is under way. Cancelled: given up for good. Suspended: work stopped without a final end, or a plan to finish it is active. Finished: built, but never put into operation. Dates show only the precision the source gives. Start is the start of construction, using the IAEA date where it has one. Built % is the last figure found, and its basis differs between sources.</p>
+</main>
+<footer class="cap"><span>Updated {{ updated }}</span><span><a href="/sources">Sources and methods</a></span></footer>
+{% include '_reg_correct.html' %}
+<script>
+document.querySelectorAll('#t th button').forEach((b,i)=>{let dir=1;b.onclick=()=>{const tb=document.querySelector('#t tbody'),
+ key=tr=>{const s=tr.cells[i].firstChild.textContent.trim();if(!s||s==='–')return null;if(/^<[0-9.]+$/.test(s))return +s.slice(1)-.001;const n=s.replace(/[,>]/g,'').replace(/^(\d+)-\d+$/,i===8?'$1':'$&');return /^[0-9.]+$/.test(n)&&(i===4||i===8)?+n:s};
+ [...tb.rows].sort((x,y)=>{const a=key(x),c=key(y);if(a===null)return c===null?0:1;if(c===null)return -1;return (typeof a==='number'&&typeof c==='number'?a-c:String(a).localeCompare(String(c),'en',{numeric:true}))*dir}).forEach(r=>tb.append(r));dir=-dir}});
+</script>
+</body>
+</html>
